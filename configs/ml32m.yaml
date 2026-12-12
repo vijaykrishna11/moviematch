@@ -26,7 +26,7 @@ validation:
 
 spark:
   master: local[*]
-  driver_memory: 12g        # lower to 8g on a 16 GB machine
+  driver_memory: 5g         # fits the default WSL 2 limit (about 7.5 GB) on a 16 GB machine
   shuffle_partitions: 64
 
 sessions:
@@ -34,9 +34,12 @@ sessions:
 
 split:
   window_months: 12
-  # Leave empty to use the month-boundary rule in moviematch/split/cutoffs.py. After running
-  # `make split-stats`, freeze the dates here (ISO, UTC) so later runs cannot drift.
-  cutoffs: {}
+  # Frozen after `make split-stats` (ISO, UTC) so later runs cannot drift. These match the
+  # month-boundary rule in moviematch/split/cutoffs.py. Keep the quotes: the code expects strings.
+  cutoffs:
+    rank: "2020-10-01"
+    val: "2021-10-01"
+    test: "2022-10-01"
   min_warm_users: 5000
 
 eval:
