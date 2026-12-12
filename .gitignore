@@ -1,0 +1,21 @@
+# Never commit MovieLens data (the terms do not allow redistribution).
+*.csv
+!tests/**/*.csv
+*.zip
+*.zip.md5
+*.parquet
+data/
+moviematch-data/
+artifacts/
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+spark-warehouse/
+metastore_db/
+derby.log
+.ipynb_checkpoints/
+.DS_Store

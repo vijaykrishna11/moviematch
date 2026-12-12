@@ -1,0 +1,47 @@
+# Synthetic fixture (scripts/make_fixture.py). Used by tests, CI and `make fixture-e2e`.
+# It exercises the whole pipeline; its numbers say nothing about MovieLens.
+name: fixture
+
+data:
+  dataset: ml-32m
+  data_dir: ${MOVIEMATCH_DATA_DIR}
+
+validation:
+  expected_counts: {}
+  min_timestamp: 1451606400   # 2016-01-01
+  max_timestamp: 1697241600
+
+spark:
+  master: local[2]
+  driver_memory: 2g
+  shuffle_partitions: 4
+
+sessions:
+  gap_seconds: 1800
+
+split:
+  window_months: 12
+  cutoffs: {}
+  min_warm_users: 10
+
+eval:
+  results_dir: ${MOVIEMATCH_DATA_DIR}/results/fixture
+  relevance_thresholds: [4.0, 3.5]
+  primary_threshold: 4.0
+  retrieval_ks: [50, 200]
+  ranking_ks: [10]
+  bootstrap_samples: 100
+  simulate_history_k: [1, 5]
+  max_users: null
+  seed: 0
+
+baselines:
+  models:
+    - {name: popularity_all_time, type: popularity, variant: count}
+    - {name: popularity_decay_90d, type: popularity, variant: decayed, half_life_days: 90}
+    - name: item_item_all
+      type: item_item
+      signal: all
+      neighbors: 30
+      min_item_support: 3
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}

@@ -1,0 +1,78 @@
+# Full MovieLens 32M run. Data lives outside the repo, under $MOVIEMATCH_DATA_DIR
+# (default ~/moviematch-data). Nothing under that directory is ever committed.
+name: ml32m
+
+data:
+  dataset: ml-32m
+  data_dir: ${MOVIEMATCH_DATA_DIR}
+  zip_url: https://files.grouplens.org/datasets/movielens/ml-32m.zip
+  zip_md5_url: https://files.grouplens.org/datasets/movielens/ml-32m.zip.md5
+  # Per-file MD5s as published in the ml-32m README.
+  file_md5:
+    links.csv: 8f033867bcb4e6be8792b21468b4fa6e
+    movies.csv: 0df90835c19151f9d819d0822e190797
+    ratings.csv: cf12b74f9ad4b94a011f079e26d4270a
+    tags.csv: 963bf4fa4de6b8901868fddd3eb54567
+
+validation:
+  # Counts from the ml-32m README. A mismatch stops the pipeline.
+  expected_counts:
+    ratings: 32000204
+    tags: 2000072
+    movies: 87585
+    users: 200948
+  min_timestamp: 788918400   # 1995-01-01T00:00:00Z
+  max_timestamp: 1697241600  # 2023-10-14T00:00:00Z
+
+spark:
+  master: local[*]
+  driver_memory: 12g        # lower to 8g on a 16 GB machine
+  shuffle_partitions: 64
+
+sessions:
+  gap_seconds: 1800
+
+split:
+  window_months: 12
+  # Leave empty to use the month-boundary rule in moviematch/split/cutoffs.py. After running
+  # `make split-stats`, freeze the dates here (ISO, UTC) so later runs cannot drift.
+  cutoffs: {}
+  min_warm_users: 5000
+
+eval:
+  results_dir: results/ml32m
+  relevance_thresholds: [4.0, 3.5, 4.5]
+  primary_threshold: 4.0
+  retrieval_ks: [50, 500]
+  ranking_ks: [10]
+  bootstrap_samples: 500
+  simulate_history_k: [1, 3, 5, 10]
+  max_users: null           # set e.g. 20000 for quicker iteration; null = all queries
+  seed: 0
+
+baselines:
+  defaults: {}
+  models:
+    - {name: popularity_all_time, type: popularity, variant: count}
+    - {name: popularity_last_365d, type: popularity, variant: window, window_days: 365}
+    - {name: popularity_decay_90d, type: popularity, variant: decayed, half_life_days: 90}
+    - name: item_item_all
+      type: item_item
+      signal: all
+      neighbors: 100
+      shrinkage: 10
+      min_item_support: 10
+      max_items_per_user: 1000
+      profile_size: 50
+      chunk_size: 256
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+    - name: item_item_liked
+      type: item_item
+      signal: liked
+      neighbors: 100
+      shrinkage: 10
+      min_item_support: 10
+      max_items_per_user: 1000
+      profile_size: 50
+      chunk_size: 256
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
