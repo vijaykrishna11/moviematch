@@ -1,0 +1,60 @@
+{
+  "cutoffs": {
+    "t_end": 1697164148,
+    "t_end_iso": "2023-10-13T02:29:08+00:00",
+    "t_rank": 1601510400,
+    "t_rank_iso": "2020-10-01T00:00:00+00:00",
+    "t_test": 1664582400,
+    "t_test_iso": "2022-10-01T00:00:00+00:00",
+    "t_val": 1633046400,
+    "t_val_iso": "2021-10-01T00:00:00+00:00"
+  },
+  "primary_threshold": 4.0,
+  "windows": {
+    "rank": {
+      "labels": 1414627,
+      "queries": {
+        "new_user": {
+          "users": 6737,
+          "with_relevant": 6733
+        },
+        "warm": {
+          "users": 6351,
+          "with_relevant": 6077
+        }
+      },
+      "t_c": 1601510400,
+      "t_end": 1633046400
+    },
+    "test": {
+      "labels": 1013556,
+      "queries": {
+        "new_user": {
+          "users": 4362,
+          "with_relevant": 4360
+        },
+        "warm": {
+          "users": 5888,
+          "with_relevant": 5616
+        }
+      },
+      "t_c": 1664582400,
+      "t_end": 1697164148
+    },
+    "val": {
+      "labels": 926572,
+      "queries": {
+        "new_user": {
+          "users": 3955,
+          "with_relevant": 3951
+        },
+        "warm": {
+          "users": 6077,
+          "with_relevant": 5817
+        }
+      },
+      "t_c": 1633046400,
+      "t_end": 1664582400
+    }
+  }
+}

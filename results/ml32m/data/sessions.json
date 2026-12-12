@@ -1,0 +1,14 @@
+{
+  "gap_seconds": 1800,
+  "ratings": 32000204,
+  "session_size_p50_p90_p99": [
+    1,
+    33,
+    200
+  ],
+  "sessions": 2316417,
+  "share_of_ratings_in_first_session": 0.5052517790199087,
+  "share_of_ratings_in_sessions_ge_10": 0.8898597021443988,
+  "share_of_ratings_in_sessions_ge_20": 0.8385279668842112,
+  "share_of_ratings_in_sessions_ge_50": 0.667118340870577
+}

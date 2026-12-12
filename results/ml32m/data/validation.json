@@ -1,0 +1,210 @@
+{
+  "checks": [
+    {
+      "name": "ratings.rows",
+      "ok": true,
+      "severity": "error",
+      "value": 32000204
+    },
+    {
+      "name": "tags.rows",
+      "ok": true,
+      "severity": "error",
+      "value": 2000072
+    },
+    {
+      "name": "movies.rows",
+      "ok": true,
+      "severity": "error",
+      "value": 87585
+    },
+    {
+      "name": "links.rows",
+      "ok": true,
+      "severity": "error",
+      "value": 87585
+    },
+    {
+      "name": "ratings.nulls.userId",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.nulls.movieId",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.nulls.rating",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.nulls.timestamp",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "tags.nulls.userId",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "tags.nulls.movieId",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "tags.nulls.tag",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "tags.nulls.timestamp",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "movies.nulls.movieId",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "movies.nulls.title",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "movies.nulls.genres",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "links.nulls.movieId",
+      "ok": true,
+      "severity": "warn",
+      "value": 0
+    },
+    {
+      "name": "links.nulls.imdbId",
+      "ok": true,
+      "severity": "warn",
+      "value": 0
+    },
+    {
+      "name": "links.nulls.tmdbId",
+      "ok": false,
+      "severity": "warn",
+      "value": 124
+    },
+    {
+      "name": "ratings.rating_outside_half_steps",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.timestamp_out_of_range",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.non_positive_ids",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.distinct_users",
+      "ok": true,
+      "severity": "error",
+      "value": 200948
+    },
+    {
+      "name": "ratings.min_timestamp",
+      "ok": true,
+      "severity": "info",
+      "value": 789652004
+    },
+    {
+      "name": "ratings.max_timestamp",
+      "ok": true,
+      "severity": "info",
+      "value": 1697164147
+    },
+    {
+      "name": "ratings.duplicate_user_movie_pairs",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "ratings.movie_ids_missing_from_movies",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "tags.movie_ids_missing_from_movies",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "tags.empty_text",
+      "ok": true,
+      "severity": "warn",
+      "value": 0
+    },
+    {
+      "name": "tags.timestamp_out_of_range",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "movies.duplicate_movie_ids",
+      "ok": true,
+      "severity": "error",
+      "value": 0
+    },
+    {
+      "name": "movies.title_without_year",
+      "ok": true,
+      "severity": "warn",
+      "value": 616
+    },
+    {
+      "name": "movies.no_genres_listed",
+      "ok": true,
+      "severity": "warn",
+      "value": 7080
+    },
+    {
+      "name": "movies.never_rated",
+      "ok": true,
+      "severity": "info",
+      "value": 3153
+    }
+  ],
+  "counts": {
+    "links": 87585,
+    "movies": 87585,
+    "ratings": 32000204,
+    "tags": 2000072
+  },
+  "failed": [],
+  "ok": true
+}
