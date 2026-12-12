@@ -48,3 +48,6 @@ no_implicit_optional = true
 testpaths = ["tests"]
 addopts = "-ra"
 markers = ["spark: tests that start a local Spark session"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["moviematch", "make_fixture"]
