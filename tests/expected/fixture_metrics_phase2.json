@@ -1,0 +1,40 @@
+{
+  "als_explicit": {
+    "hitrate@10": 0.821429,
+    "ild@10": 0.889392,
+    "map@10": 0.266637,
+    "n_users": 28,
+    "ndcg@10": 0.397222,
+    "novelty@10": 2.578394,
+    "recall@10": 0.271219,
+    "recall@200": 0.988525,
+    "recall@50": 0.813054
+  },
+  "als_implicit_binary": {
+    "hitrate@10": 0.892857,
+    "ild@10": 0.895397,
+    "map@10": 0.243438,
+    "n_users": 28,
+    "ndcg@10": 0.389755,
+    "novelty@10": 1.698583,
+    "recall@10": 0.318525,
+    "recall@200": 0.988525,
+    "recall@50": 0.79543
+  },
+  "als_implicit_centered": {
+    "hitrate@10": 0.892857,
+    "ild@10": 0.887077,
+    "map@10": 0.34007,
+    "n_users": 28,
+    "ndcg@10": 0.482441,
+    "novelty@10": 1.926757,
+    "recall@10": 0.363843,
+    "recall@200": 0.988525,
+    "recall@50": 0.863663
+  },
+  "candidate_union": {
+    "n_rows": 3459,
+    "union_recall": 0.841717,
+    "union_size_mean": 72.714286
+  }
+}

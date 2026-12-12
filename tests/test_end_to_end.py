@@ -1,7 +1,7 @@
-"""Run the whole Phase 1 pipeline on a small synthetic fixture and pin its metrics.
+"""Run the Phase 1 and Phase 2 pipelines on a small synthetic fixture and pin their metrics.
 
 The fixture is deterministic, so the metrics are too. A change that moves them must update
-``tests/expected/fixture_metrics.json`` on purpose (``UPDATE_EXPECTED=1 pytest ...``).
+``tests/expected/fixture_metrics*.json`` on purpose (``UPDATE_EXPECTED=1 pytest ...``).
 """
 
 import json
@@ -9,6 +9,7 @@ import os
 import shutil
 from pathlib import Path
 
+import pandas as pd
 import pytest
 import yaml
 
@@ -17,6 +18,7 @@ from moviematch import cli
 
 pytestmark = pytest.mark.spark
 EXPECTED = Path(__file__).parent / "expected" / "fixture_metrics.json"
+EXPECTED_PHASE2 = Path(__file__).parent / "expected" / "fixture_metrics_phase2.json"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -27,6 +29,16 @@ def _summary(record):
         out[model] = {k: round(v["mean"], 6) for k, v in sorted(warm["metrics"].items())}
         out[model]["n_users"] = warm["n_users"]
     return out
+
+
+def _check_pinned(summary, path):
+    if os.environ.get("UPDATE_EXPECTED"):
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+    expected = json.loads(path.read_text())
+    assert summary.keys() == expected.keys()
+    for key in expected:
+        assert summary[key] == pytest.approx(expected[key], abs=1e-6), key
 
 
 def test_pipeline_on_fixture(tmp_path, spark, monkeypatch):
@@ -56,11 +68,40 @@ def test_pipeline_on_fixture(tmp_path, spark, monkeypatch):
     # collaborative signal exists in the fixture, so item-item should beat popularity
     assert summary["item_item_all"]["recall@50"] > summary["popularity_all_time"]["recall@50"]
 
-    if os.environ.get("UPDATE_EXPECTED"):
-        EXPECTED.parent.mkdir(exist_ok=True)
-        EXPECTED.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
-    expected = json.loads(EXPECTED.read_text())
-    assert summary.keys() == expected.keys()
-    for model in expected:
-        assert summary[model] == pytest.approx(expected[model], abs=1e-6), model
+    _check_pinned(summary, EXPECTED)
+
+    # ---- Phase 2: ALS retrievers and the candidate union ---------------------------
+    for command in ("retrieval", "candidates"):
+        assert cli.main([command, "--config", str(cfg_path), "--window", "test"]) == 2, command
+        assert cli.main([command, "--config", str(cfg_path)]) == 0, command
+    assert cli.main(["tune-als", "--config", str(cfg_path), "--window", "test"]) == 2
+
+    retrieval = json.loads((tmp_path / "results" / "val" / "retrieval.json").read_text())
+    assert set(retrieval["results"]) == {
+        "als_explicit",
+        "als_implicit_binary",
+        "als_implicit_centered",
+    }
+    phase2 = _summary(retrieval)
+    for model, res in retrieval["results"].items():
+        assert res["params"]["rank"] == 8, model
+        assert "last_1_ratings" in res["simulated_low_history"], model
+    # implicit ALS should find the fixture's taste clusters better than popularity
+    assert phase2["als_implicit_binary"]["recall@50"] > summary["popularity_all_time"]["recall@50"]
+
+    cand = json.loads((tmp_path / "results" / "val" / "candidates.json").read_text())
+    warm = cand["results"]["threshold_4"]["warm"]
+    union = warm["union_recall"]["mean"]
+    for name, src in warm["sources"].items():
+        assert union >= src[f"recall@{src['quota']}"]["mean"] - 1e-12, name
+    assert warm["union_size"]["max"] <= cand["results"]["budget"]
+    frame = pd.read_parquet(cand["candidates_path"])
+    assert not frame.duplicated(["user_idx", "item_idx"]).any()
+    assert (frame["t_c"] == split["cutoffs"]["t_val"]).all()
+    phase2["candidate_union"] = {
+        "union_recall": round(union, 6),
+        "union_size_mean": round(warm["union_size"]["mean"], 6),
+        "n_rows": cand["n_candidate_rows"],
+    }
+    _check_pinned(phase2, EXPECTED_PHASE2)
     shutil.rmtree(data_dir / "processed", ignore_errors=True)

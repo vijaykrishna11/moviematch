@@ -147,13 +147,62 @@ def cmd_split(cfg: Config, args: argparse.Namespace) -> int:
 def cmd_baselines(cfg: Config, args: argparse.Namespace) -> int:
     from moviematch.eval.baselines import run
 
-    if args.window == "test" and not args.final:
-        print("The test window is reserved for the final configuration. Re-run with --final.")
+    if not _guard_test(args):
         return 2
     record = run(cfg, args.window)
     print((cfg.results_dir / args.window / "baselines.md").read_text(encoding="utf-8"))
     out = cfg.results_dir / args.window / "baselines.json"
     print(f"wrote {out} ({len(record['results'])} models)")
+    return 0
+
+
+def _guard_test(args: argparse.Namespace) -> bool:
+    if args.window == "test" and not args.final:
+        print("The test window is reserved for the final configuration. Re-run with --final.")
+        return False
+    return True
+
+
+def cmd_retrieval(cfg: Config, args: argparse.Namespace) -> int:
+    """Phase 2 retrievers (ALS) on one window, written next to the baselines."""
+    from moviematch.eval.baselines import run_models
+
+    if not _guard_test(args):
+        return 2
+    rt = cfg.section("retrieval")
+    record = run_models(
+        cfg, args.window, list(rt.get("models", [])), "retrieval", "Retrieval", rt.get("defaults")
+    )
+    print((cfg.results_dir / args.window / "retrieval.md").read_text(encoding="utf-8"))
+    print(f"wrote {cfg.results_dir / args.window / 'retrieval.json'} ({len(record['results'])})")
+    return 0
+
+
+def cmd_tune_als(cfg: Config, args: argparse.Namespace) -> int:
+    """Grid over ALS settings on the validation window only (never on test)."""
+    from moviematch.eval.baselines import run_models
+    from moviematch.retrieval.registry import expand_grid
+
+    if args.window == "test":
+        print("Tuning on the test window is not allowed. Use --window val.")
+        return 2
+    tu = cfg.section("tuning")
+    specs = [s for spec in tu.get("models", []) for s in expand_grid(dict(spec))]
+    log.info("tuning %d settings", len(specs))
+    run_models(cfg, args.window, specs, "als_tuning", "ALS tuning", simulate=False)
+    print((cfg.results_dir / args.window / "als_tuning.md").read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_candidates(cfg: Config, args: argparse.Namespace) -> int:
+    """Union of retrievers' top lists: evaluated, and saved for the Phase 3 ranker."""
+    from moviematch.candidates.pipeline import run
+
+    if not _guard_test(args):
+        return 2
+    record = run(cfg, args.window)
+    print((cfg.results_dir / args.window / "candidates.md").read_text(encoding="utf-8"))
+    print(f"wrote {record['n_candidate_rows']} candidate rows to {record['candidates_path']}")
     return 0
 
 
@@ -165,6 +214,9 @@ COMMANDS = {
     "split-stats": cmd_split_stats,
     "split": cmd_split,
     "baselines": cmd_baselines,
+    "retrieval": cmd_retrieval,
+    "tune-als": cmd_tune_als,
+    "candidates": cmd_candidates,
 }
 
 

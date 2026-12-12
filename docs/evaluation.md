@@ -71,9 +71,23 @@ Per cohort: catalog coverage@10 (distinct recommended items / items with any rat
 Every mean comes with a 95% percentile bootstrap interval over users (`eval.bootstrap_samples`
 resamples, fixed seed).
 
+## Model selection and the candidate union
+
+ALS settings are chosen on the validation window (`make tune-als`, which refuses the test
+window). Validation numbers for a tuned model are therefore optimistic for that model; the test
+window, run once with `--final`, is the unbiased number. `make retrieval` evaluates the chosen
+ALS variants with the same metrics, cohorts and low-history simulation as the baselines.
+
+`make candidates` measures retrieval as the ranker will see it. Union recall is the share of a
+user's relevant labels that appear anywhere in the union, macro-averaged with a bootstrap
+interval. It is the ceiling for any re-ranker on that candidate set. The fair single-model
+comparison is each source's recall at the whole budget, since the union never holds more items
+than the budget. Labels on movies with no rating before the cutoff stay in every denominator.
+
 ## Run records
 
-`results/<config>/<window>/baselines.json` holds the command, git commit, config hash, cutoffs,
+`results/<config>/<window>/baselines.json` (and `retrieval.json`, `als_tuning.json`,
+`candidates.json`) holds the command, git commit, config hash, cutoffs,
 query moment, label window, number of queries, label reachability, hardware, software versions,
 timings and all metrics. `baselines.md` renders the tables.
 

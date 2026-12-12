@@ -6,6 +6,7 @@ MM := $(PY) -m moviematch.cli
 FIXTURE_DIR ?= /tmp/moviematch-fixture
 
 .PHONY: setup data validate etl sessions split-stats split baselines phase1 test-eval \
+        tune-als retrieval candidates candidates-all phase2 test-eval-phase2 \
         test test-fast lint format fixture fixture-e2e clean-fixture
 
 setup:            ## create the pinned Python 3.12 environment from uv.lock
@@ -37,6 +38,24 @@ phase1: validate etl sessions split baselines
 test-eval:        ## the one-off run on the test window, for the frozen configuration
 	$(MM) baselines --config $(CONFIG) --window test --final
 
+tune-als:         ## ALS grid on the validation window (never on test)
+	$(MM) tune-als --config $(CONFIG) --window val
+
+retrieval:        ## Spark ALS variants on the validation window
+	$(MM) retrieval --config $(CONFIG) --window val
+
+candidates:       ## candidate union on the validation window, evaluated and saved
+	$(MM) candidates --config $(CONFIG) --window val
+
+candidates-all: candidates  ## also the rank window, which trains the Phase 3 ranker
+	$(MM) candidates --config $(CONFIG) --window rank
+
+phase2: retrieval candidates-all
+
+test-eval-phase2: ## the one-off Phase 2 run on the test window
+	$(MM) retrieval --config $(CONFIG) --window test --final
+	$(MM) candidates --config $(CONFIG) --window test --final
+
 test:
 	uv run pytest
 
@@ -55,8 +74,8 @@ format:
 fixture:          ## synthetic MovieLens-format data (no real rows)
 	$(PY) scripts/make_fixture.py $(FIXTURE_DIR)/raw/ml-32m
 
-fixture-e2e: fixture  ## whole Phase 1 pipeline on the synthetic fixture
-	MOVIEMATCH_DATA_DIR=$(FIXTURE_DIR) $(MAKE) phase1 CONFIG=configs/fixture.yaml
+fixture-e2e: fixture  ## Phase 1 and Phase 2 pipelines on the synthetic fixture
+	MOVIEMATCH_DATA_DIR=$(FIXTURE_DIR) $(MAKE) phase1 phase2 CONFIG=configs/fixture.yaml
 
 clean-fixture:
 	rm -rf /tmp/moviematch-fixture

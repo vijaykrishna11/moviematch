@@ -1,35 +1,58 @@
-"""Fit, run and evaluate the configured retrievers on one window."""
+"""Fit, run and evaluate configured retrievers on one window.
+
+``run`` evaluates the Phase 1 baselines (config section ``baselines``). ``run_models`` is the
+shared loop, also used for the Phase 2 retrievers (``retrieval``) and the ALS grid (``tuning``).
+"""
 
 from __future__ import annotations
 
 import logging
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
 from moviematch import io
 from moviematch.config import Config
 from moviematch.eval import protocol, report
 from moviematch.retrieval import registry
 from moviematch.retrieval.base import UserHistories
+from moviematch.split.cutoffs import Cutoffs
 
 log = logging.getLogger(__name__)
 
 
 def run(cfg: Config, window: str) -> dict[str, Any]:
-    ev = cfg.section("eval")
     bl = cfg.section("baselines")
+    return run_models(
+        cfg, window, list(bl.get("models", [])), "baselines", "Baselines", bl.get("defaults")
+    )
+
+
+@dataclass
+class WindowData:
+    """Everything a retriever run needs for one window, all restricted to ``ts < t_c``."""
+
+    cutoffs: Cutoffs
+    t_c: int
+    t_end: int
+    movies: pd.DataFrame
+    n_items: int
+    train: pd.DataFrame
+    queries: pd.DataFrame
+    labels: pd.DataFrame
+    users: np.ndarray
+    histories: UserHistories
+    ctx: protocol.EvalContext
+
+
+def load_window_data(cfg: Config, window: str) -> WindowData:
+    ev = cfg.section("eval")
+    seed = int(ev.get("seed", 0))
     cutoffs = io.load_cutoffs(cfg.splits_dir)
     t_c, t_end = cutoffs.window(window)
-    thresholds = tuple(float(x) for x in ev.get("relevance_thresholds", [4.0]))
-    primary_thr = float(ev.get("primary_threshold", thresholds[0]))
-    retrieval_ks = tuple(int(x) for x in ev.get("retrieval_ks", [50, 500]))
-    ranking_ks = tuple(int(x) for x in ev.get("ranking_ks", [10]))
-    k_max = max(retrieval_ks + ranking_ks)
-    n_boot = int(ev.get("bootstrap_samples", 500))
-    seed = int(ev.get("seed", 0))
-
     t0 = time.perf_counter()
     movies = io.load_movies(cfg.processed_dir)
     n_items = int(movies["item_idx"].max()) + 1
@@ -48,16 +71,51 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
         len(users),
         time.perf_counter() - t0,
     )
+    return WindowData(
+        cutoffs, t_c, t_end, movies, n_items, train, queries, labels, users, histories, ctx
+    )
+
+
+def _params(model: Any) -> dict[str, Any] | None:
+    inner = getattr(model, "primary", model)
+    return inner.params() if hasattr(inner, "params") else None
+
+
+def run_models(
+    cfg: Config,
+    window: str,
+    specs: list[dict[str, Any]],
+    out_name: str,
+    title: str,
+    defaults: dict[str, Any] | None = None,
+    simulate: bool = True,
+) -> dict[str, Any]:
+    """Fit each spec on ratings before the window's cutoff, evaluate, write ``out_name``.json/md."""
+    ev = cfg.section("eval")
+    thresholds = tuple(float(x) for x in ev.get("relevance_thresholds", [4.0]))
+    primary_thr = float(ev.get("primary_threshold", thresholds[0]))
+    retrieval_ks = tuple(int(x) for x in ev.get("retrieval_ks", [50, 500]))
+    ranking_ks = tuple(int(x) for x in ev.get("ranking_ks", [10]))
+    k_max = max(retrieval_ks + ranking_ks)
+    n_boot = int(ev.get("bootstrap_samples", 500))
+    seed = int(ev.get("seed", 0))
+    max_users = ev.get("max_users")
+
+    d = load_window_data(cfg, window)
+    cutoffs, t_c, t_end = d.cutoffs, d.t_c, d.t_end
+    train, queries, labels = d.train, d.queries, d.labels
+    n_items, users, histories, ctx = d.n_items, d.users, d.histories, d.ctx
 
     eval_kwargs: dict[str, Any] = dict(
         retrieval_ks=retrieval_ks, ranking_ks=ranking_ks, n_boot=n_boot, seed=seed
     )
-    sim_ks = [int(k) for k in ev.get("simulate_history_k", [])]
+    sim_ks = [int(k) for k in ev.get("simulate_history_k", [])] if simulate else []
     warm_rows = {k: np.flatnonzero(histories.sizes() > k) for k in sim_ks}
 
     results: dict[str, Any] = {}
-    for spec in bl.get("models", []):
-        model = registry.build(dict(spec), n_items, bl.get("defaults"))
+    spark_conf = cfg.section("spark")
+    for spec in specs:
+        model = registry.build(dict(spec), n_items, defaults, spark_conf=spark_conf)
         t = time.perf_counter()
         model.fit(train, t_c)
         fit_s = time.perf_counter() - t
@@ -67,6 +125,9 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
         res = protocol.evaluate(recs, queries, labels, ctx, thresholds=thresholds, **eval_kwargs)
         res["timing_seconds"] = {"fit": round(fit_s, 2), "recommend": round(rec_s, 2)}
         res["users_per_second"] = round(len(users) / rec_s, 1) if rec_s > 0 else None
+        params = _params(model)
+        if params is not None:
+            res["params"] = params
         sim: dict[str, Any] = {}
         for k, rows in warm_rows.items():
             if not len(rows):
@@ -97,9 +158,9 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
         results=results,
     )
     out_dir = cfg.results_dir / window
-    io.write_json(out_dir / "baselines.json", record)
+    io.write_json(out_dir / f"{out_name}.json", record)
     moment = cutoffs.to_dict()[f"t_{window}_iso"]
-    tables = [f"# Baselines, window `{window}` (query moment {moment})\n"]
+    tables = [f"# {title}, window `{window}` (query moment {moment})\n"]
     for thr in thresholds:
         for cohort in ("warm", "new_user"):
             tables.append(f"\n## Threshold {thr:g}, cohort `{cohort}`\n\n")
@@ -108,5 +169,5 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
                     results, f"threshold_{thr:g}", cohort, retrieval_ks, ranking_ks[0]
                 )
             )
-    (out_dir / "baselines.md").write_text("".join(tables), encoding="utf-8")
+    (out_dir / f"{out_name}.md").write_text("".join(tables), encoding="utf-8")
     return record

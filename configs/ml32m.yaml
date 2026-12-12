@@ -79,3 +79,80 @@ baselines:
       profile_size: 50
       chunk_size: 256
       backfill: {type: popularity, variant: decayed, half_life_days: 90}
+
+# ---- Phase 2 ---------------------------------------------------------------------------
+# Spark ALS in local mode. Each fit uses only ratings before the window's cutoff; user vectors
+# are folded in from the history the evaluation passes (see retrieval/als.py). The settings
+# below are starting points, not tuned values: run `make tune-als` (validation window only) and
+# copy the chosen settings here before `make retrieval` and `make candidates`.
+retrieval:
+  models:
+    - name: als_explicit
+      type: als
+      implicit: false
+      signal: rating
+      rank: 64
+      max_iter: 10
+      reg_param: 0.05
+      min_item_support: 20    # explicit ALS ranks obscure items high when few people rated them
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+    - name: als_implicit_binary
+      type: als
+      implicit: true
+      signal: binary
+      rank: 64
+      max_iter: 10
+      reg_param: 0.05
+      alpha: 20
+      min_item_support: 10
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+    - name: als_implicit_liked
+      type: als
+      implicit: true
+      signal: liked
+      like_threshold: 4.0
+      rank: 64
+      max_iter: 10
+      reg_param: 0.05
+      alpha: 20
+      min_item_support: 10
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+    - name: als_implicit_centered
+      type: als
+      implicit: true
+      signal: centered
+      center: 3.0
+      rank: 64
+      max_iter: 10
+      reg_param: 0.05
+      alpha: 10
+      min_item_support: 10
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+
+tuning:
+  # Each combination is one Spark ALS fit on about 28M ratings; 11 fits in total.
+  models:
+    - name: als_implicit_binary
+      type: als
+      implicit: true
+      signal: binary
+      max_iter: 10
+      min_item_support: 10
+      grid: {rank: [64, 128], reg_param: [0.01, 0.1], alpha: [10.0, 40.0]}
+    - name: als_explicit
+      type: als
+      implicit: false
+      signal: rating
+      rank: 64
+      max_iter: 10
+      min_item_support: 20
+      grid: {reg_param: [0.05, 0.1, 0.2]}
+
+candidates:
+  # Sources by model name from `baselines` or `retrieval`. `backfill: false` drops a model's
+  # popularity backfill so each source's rank and score columns mean one thing; popularity is a
+  # source of its own. Budget = the sum of the quotas (500 here).
+  sources:
+    - {model: item_item_liked, n: 200, backfill: false}
+    - {model: als_implicit_binary, n: 200, backfill: false}
+    - {model: popularity_decay_90d, n: 100}

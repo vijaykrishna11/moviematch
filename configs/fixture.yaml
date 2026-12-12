@@ -45,3 +45,52 @@ baselines:
       neighbors: 30
       min_item_support: 3
       backfill: {type: popularity, variant: decayed, half_life_days: 90}
+
+retrieval:
+  models:
+    - name: als_explicit
+      type: als
+      implicit: false
+      signal: rating
+      rank: 8
+      max_iter: 8
+      reg_param: 0.1
+      num_blocks: 2
+      min_item_support: 3
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+    - name: als_implicit_binary
+      type: als
+      implicit: true
+      signal: binary
+      rank: 8
+      max_iter: 8
+      reg_param: 0.05
+      alpha: 10
+      num_blocks: 2
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+    - name: als_implicit_centered
+      type: als
+      implicit: true
+      signal: centered
+      rank: 8
+      max_iter: 8
+      reg_param: 0.05
+      alpha: 5
+      num_blocks: 2
+      backfill: {type: popularity, variant: decayed, half_life_days: 90}
+
+tuning:
+  models:
+    - name: als_implicit_binary
+      type: als
+      implicit: true
+      signal: binary
+      max_iter: 5
+      num_blocks: 2
+      grid: {rank: [4, 8], alpha: [5.0, 20.0]}
+
+candidates:
+  sources:
+    - {model: item_item_all, n: 50, backfill: false}
+    - {model: als_implicit_binary, n: 50, backfill: false}
+    - {model: popularity_decay_90d, n: 30}
