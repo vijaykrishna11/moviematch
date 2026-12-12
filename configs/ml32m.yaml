@@ -82,9 +82,11 @@ baselines:
 
 # ---- Phase 2 ---------------------------------------------------------------------------
 # Spark ALS in local mode. Each fit uses only ratings before the window's cutoff; user vectors
-# are folded in from the history the evaluation passes (see retrieval/als.py). The settings
-# below are starting points, not tuned values: run `make tune-als` (validation window only) and
-# copy the chosen settings here before `make retrieval` and `make candidates`.
+# are folded in from the history the evaluation passes (see retrieval/als.py). The rank,
+# reg_param and alpha of `als_explicit` and `als_implicit_binary` were chosen with
+# `make tune-als` (validation window only): highest recall@500 for warm users at the 4.0
+# threshold, with recall@50 as the tie-breaker (results/ml32m/val/als_tuning.md). The grid does
+# not cover `als_implicit_liked` and `als_implicit_centered`; they keep untuned starting values.
 retrieval:
   models:
     - name: als_explicit
@@ -100,10 +102,10 @@ retrieval:
       type: als
       implicit: true
       signal: binary
-      rank: 64
+      rank: 128
       max_iter: 10
-      reg_param: 0.05
-      alpha: 20
+      reg_param: 0.1
+      alpha: 10
       min_item_support: 10
       backfill: {type: popularity, variant: decayed, half_life_days: 90}
     - name: als_implicit_liked
