@@ -4,9 +4,9 @@
 *.zip
 *.zip.md5
 *.parquet
-data/
-moviematch-data/
-artifacts/
+/data/
+/moviematch-data/
+/artifacts/
 
 .venv/
 __pycache__/
