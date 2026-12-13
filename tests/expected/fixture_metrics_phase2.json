@@ -33,8 +33,8 @@
     "recall@50": 0.863663
   },
   "candidate_union": {
-    "n_rows": 3459,
-    "union_recall": 0.841717,
-    "union_size_mean": 72.714286
+    "n_rows": 9206,
+    "union_recall": 0.975149,
+    "union_size_mean": 122.0
   }
 }

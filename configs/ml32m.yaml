@@ -85,8 +85,10 @@ baselines:
 # are folded in from the history the evaluation passes (see retrieval/als.py). The rank,
 # reg_param and alpha of `als_explicit` and `als_implicit_binary` were chosen with
 # `make tune-als` (validation window only): highest recall@500 for warm users at the 4.0
-# threshold, with recall@50 as the tie-breaker (results/ml32m/val/als_tuning.md). The grid does
-# not cover `als_implicit_liked` and `als_implicit_centered`; they keep untuned starting values.
+# threshold, with recall@50 as the tie-breaker (results/ml32m/val/als_tuning.md).
+# `als_implicit_centered` was chosen the same way in a second run over rank [64, 128],
+# reg_param [0.1, 0.3] and alpha [3, 10] (results/ml32m/val/als_tuning_centered.md).
+# `als_implicit_liked` keeps untuned starting values.
 retrieval:
   models:
     - name: als_explicit
@@ -124,9 +126,9 @@ retrieval:
       implicit: true
       signal: centered
       center: 3.0
-      rank: 64
+      rank: 128
       max_iter: 10
-      reg_param: 0.05
+      reg_param: 0.3
       alpha: 10
       min_item_support: 10
       backfill: {type: popularity, variant: decayed, half_life_days: 90}
@@ -153,8 +155,11 @@ tuning:
 candidates:
   # Sources by model name from `baselines` or `retrieval`. `backfill: false` drops a model's
   # popularity backfill so each source's rank and score columns mean one thing; popularity is a
-  # source of its own. Budget = the sum of the quotas (500 here).
+  # source of its own. Budget = the sum of the quotas (500 here). `fill: true` gives the slots
+  # that overlapping sources leave empty to the items they rank next, so new users (popularity
+  # only) also get the whole budget.
+  fill: true
   sources:
     - {model: item_item_liked, n: 200, backfill: false}
-    - {model: als_implicit_binary, n: 200, backfill: false}
+    - {model: als_implicit_centered, n: 200, backfill: false}
     - {model: popularity_decay_90d, n: 100}

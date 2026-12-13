@@ -40,6 +40,7 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
         raise ValueError("config has no candidates.sources")
     quotas = {s["model"]: int(s["n"]) for s in sources}
     budget = sum(quotas.values())
+    fill = bool(cc.get("fill", False))
     thresholds = tuple(float(x) for x in ev.get("relevance_thresholds", [4.0]))
     d = load_window_data(cfg, window)
 
@@ -60,7 +61,7 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
         log.info("%s: %s", source["model"], timings[source["model"]])
 
     t = time.perf_counter()
-    cands = build_union(recs, quotas, d.n_items)
+    cands = build_union(recs, quotas, d.n_items, fill=fill)
     union_s = time.perf_counter() - t
     cands["t_c"] = np.int64(d.t_c)
     out_path = cfg.artifacts_dir / "candidates" / window / "candidates.parquet"
@@ -86,6 +87,7 @@ def run(cfg: Config, window: str) -> dict[str, Any]:
         query_moment=d.t_c,
         label_window=[d.t_c, d.t_end],
         n_queries=int(len(d.users)),
+        fill=fill,
         n_candidate_rows=int(len(cands)),
         candidates_path=str(out_path),
         timing_seconds={"sources": timings, "union": round(union_s, 2)},

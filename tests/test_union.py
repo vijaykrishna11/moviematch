@@ -28,6 +28,34 @@ def test_union_merges_and_keeps_each_source_rank():
     assert sorted(u1.item_idx) == [5, 6]  # padding is never a candidate
 
 
+def test_fill_uses_spare_slots_in_quota_proportion():
+    recs = {
+        "a": _recs([[1, 2, 3, 4], [NO_ITEM] * 4]),
+        "b": _recs([[1, 2, 5, 6], [5, 6, 7, 8]]),
+    }
+    quotas = {"a": 3, "b": 1}
+    c = build_union(recs, quotas, n_items=10, fill=True)
+    # user 0: the quotas give {1, 2, 3}; the spare slot goes to 4 (4/3) before 5 (3/1)
+    u0 = c[c.user_idx == 0].set_index("item_idx")
+    assert sorted(u0.index) == [1, 2, 3, 4]
+    # ranks past the quota are kept, since each source is read to the whole budget
+    assert u0.loc[2, "rank__b"] == 1 and u0.loc[2, "n_sources"] == 2
+    # user 1 has one working source, which fills the whole budget
+    assert sorted(c[c.user_idx == 1].item_idx) == [5, 6, 7, 8]
+
+
+def test_fill_keeps_every_quota_item_and_respects_the_budget():
+    rng = np.random.default_rng(0)
+    recs = {s: _recs([rng.permutation(40)[:15], rng.permutation(40)[:15]]) for s in ("a", "b", "c")}
+    quotas = {"a": 7, "b": 5, "c": 3}
+    plain = build_union(recs, quotas, n_items=40)
+    filled = build_union(recs, quotas, n_items=40, fill=True)
+    pairs = [set(zip(f.user_idx, f.item_idx, strict=True)) for f in (plain, filled)]
+    assert pairs[0] <= pairs[1]
+    assert (filled.groupby("user_idx").size() == 15).all()
+    assert not filled.duplicated(["user_idx", "item_idx"]).any()
+
+
 def test_union_reach_and_unique_hits():
     recs = {
         "a": _recs([[1, 2, 3, 4], [5, 6, 7, 8]]),

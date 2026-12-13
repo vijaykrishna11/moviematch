@@ -90,6 +90,7 @@ tuning:
       grid: {rank: [4, 8], alpha: [5.0, 20.0]}
 
 candidates:
+  fill: true
   sources:
     - {model: item_item_all, n: 50, backfill: false}
     - {model: als_implicit_binary, n: 50, backfill: false}

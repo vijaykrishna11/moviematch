@@ -49,7 +49,10 @@ Each source in `candidates.sources` contributes its top `n` items per user. The 
 distinct pair with the item's rank and score in each source (rank -1 where a source did not
 propose it) and how many sources proposed it. Sources are listed without their popularity
 backfill, and decayed popularity is a source of its own, so each column means one thing. The
-budget is the sum of the quotas; the union is usually smaller because sources overlap.
+budget is the sum of the quotas; from the quotas alone the union is smaller, because sources
+overlap. With `candidates.fill: true` the spare slots go to the items the sources rank next, in
+proportion to their quotas. Each source is then read down to the whole budget, so the rank
+columns, and the share of hits only one source found, refer to its top `budget` items.
 
 `candidates.json` reports, per cohort and threshold: union recall, union size, and for each
 source its recall at its quota, its recall at the whole budget (one retriever given every

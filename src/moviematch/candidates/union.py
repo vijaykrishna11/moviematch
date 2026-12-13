@@ -4,6 +4,9 @@ Each source contributes its top ``quota`` items. The union keeps every distinct 
 with the item's rank and score in each source (rank -1 and score NaN where a source did not
 propose it). These columns are the retrieval features the Phase 3 ranker will use.
 
+Sources overlap, so the quotas alone leave part of the budget (the sum of the quotas) unused. With
+``fill`` the spare slots go to the items the sources rank next, taken in proportion to the quotas.
+
 The evaluation answers three questions per cohort and relevance threshold:
 
 * how much of the relevant future the union reaches (union recall), against each source alone at
@@ -30,19 +33,29 @@ def _keys(users: np.ndarray, items: np.ndarray, n_items: int) -> np.ndarray:
 
 
 def build_union(
-    recs: dict[str, Recommendations], quotas: dict[str, int], n_items: int
+    recs: dict[str, Recommendations],
+    quotas: dict[str, int],
+    n_items: int,
+    fill: bool = False,
 ) -> pd.DataFrame:
-    """Long frame: user_idx, item_idx, n_sources, then ``rank__<src>`` and ``score__<src>``."""
+    """Long frame: user_idx, item_idx, n_sources, then ``rank__<src>`` and ``score__<src>``.
+
+    With ``fill``, every source is read down to the whole budget. An item's priority is the lowest
+    ``(rank + 1) / quota`` over its sources, and each user keeps the ``budget`` best items. Items
+    inside a quota have priority <= 1 and number at most ``budget``, so they are always kept. The
+    rank and score columns then cover each source's top ``budget`` items, not only its quota.
+    """
     names = list(quotas)
+    budget = sum(int(q) for q in quotas.values())
     users = recs[names[0]].users
     per_source: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     for name in names:
         r = recs[name]
         if not np.array_equal(r.users, users):
             raise ValueError(f"source {name!r} was run for a different set of users")
-        q = int(quotas[name])
+        q = budget if fill else int(quotas[name])
         if r.items.shape[1] < q:
-            raise ValueError(f"source {name!r} has {r.items.shape[1]} items per user, quota {q}")
+            raise ValueError(f"source {name!r} has {r.items.shape[1]} items per user, needs {q}")
         items = r.items[:, :q]
         rows = np.repeat(np.arange(len(users)), q)
         ranks = np.tile(np.arange(q, dtype=np.int32), len(users))
@@ -57,6 +70,7 @@ def build_union(
         "item_idx": (all_keys % n_items).astype(np.int32),
     }
     present = np.zeros(len(all_keys), dtype=np.int16)
+    priority = np.full(len(all_keys), np.inf)
     for name, (keys, ranks, scores) in per_source.items():
         pos = np.searchsorted(all_keys, keys)
         rank_col = np.full(len(all_keys), -1, dtype=np.int32)
@@ -67,8 +81,15 @@ def build_union(
         out[f"score__{name}"] = score_col
         present += 1
         present -= (rank_col < 0).astype(np.int16)
+        priority[pos] = np.minimum(priority[pos], (ranks + 1) / int(quotas[name]))
     out["n_sources"] = present
-    return pd.DataFrame(out)
+    frame = pd.DataFrame(out)
+    if not fill:
+        return frame
+    # Best priority first within each user; ties go to the item more sources proposed.
+    order = np.lexsort((out["item_idx"], -present, priority, out["user_idx"]))
+    place = frame.iloc[order].groupby("user_idx", sort=False).cumcount().to_numpy()
+    return frame.iloc[np.sort(order[place < budget])].reset_index(drop=True)
 
 
 def _mean_ci(values: np.ndarray, n_boot: int, seed: int) -> dict[str, Any]:
