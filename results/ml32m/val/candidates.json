@@ -1,9 +1,9 @@
 {
   "candidates_path": "/root/moviematch-data/artifacts/candidates/val/candidates.parquet",
-  "command": "/mnt/c/Users/vijay/Desktop/moviematch/src/moviematch/cli.py candidates --config configs/ml32m.yaml --window val",
+  "command": "/root/mm-run/union_val.py",
   "config": "configs/ml32m.yaml",
-  "config_hash": "3b8d3256a979",
-  "created_at": "2026-12-12T23:41:22.454358+00:00",
+  "config_hash": "a61aa01161f7",
+  "created_at": "2026-12-13T08:41:11.249954+00:00",
   "cutoffs": {
     "t_end": 1697164148,
     "t_end_iso": "2023-10-13T02:29:08+00:00",
@@ -14,7 +14,8 @@
     "t_val": 1633046400,
     "t_val_iso": "2021-10-01T00:00:00+00:00"
   },
-  "git_commit": "1ea3389b38feea386df091d118f31f168456570f",
+  "fill": true,
+  "git_commit": "136a5d1ec0a5a642e8cc28d3aa6ce2a5dbcd4455-dirty",
   "hardware": {
     "cpu_count": 12,
     "machine": "x86_64",
@@ -43,13 +44,13 @@
     1633046400,
     1664582400
   ],
-  "n_candidate_rows": 2438385,
+  "n_candidate_rows": 5016000,
   "n_queries": 10032,
   "query_moment": 1633046400,
   "results": {
     "budget": 500,
     "quotas": {
-      "als_implicit_binary": 200,
+      "als_implicit_centered": 200,
       "item_item_liked": 200,
       "popularity_decay_90d": 100
     },
@@ -58,7 +59,7 @@
         "n_relevant_labels": 419336,
         "n_users": 3952,
         "sources": {
-          "als_implicit_binary": {
+          "als_implicit_centered": {
             "quota": 200,
             "recall@200": {
               "ci95": [
@@ -118,40 +119,40 @@
         },
         "union_recall": {
           "ci95": [
-            0.3444327777345105,
-            0.356944349185122
+            0.6772899445784311,
+            0.6915164952019327
           ],
-          "mean": 0.3505805711330353
+          "mean": 0.6848387336978591
         },
         "union_size": {
-          "max": 100,
-          "mean": 100.0,
-          "min": 100,
-          "p50": 100.0
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500.0
         }
       },
       "warm": {
         "n_relevant_labels": 178743,
         "n_users": 5958,
         "sources": {
-          "als_implicit_binary": {
+          "als_implicit_centered": {
             "quota": 200,
             "recall@200": {
               "ci95": [
-                0.28175601857152377,
-                0.2947729772586934
+                0.323496700386615,
+                0.3371926106284995
               ],
-              "mean": 0.28874671523264206
+              "mean": 0.330974763482725
             },
             "recall@500": {
               "ci95": [
-                0.42636396740456034,
-                0.4411053005730986
+                0.4676712971049976,
+                0.4826824095608673
               ],
-              "mean": 0.434653189252176
+              "mean": 0.4750638034773718
             },
-            "share_of_union_hits": 0.6971802270873847,
-            "share_of_union_hits_only_this_source": 0.21388244150304248
+            "share_of_union_hits": 0.8702965081276339,
+            "share_of_union_hits_only_this_source": 0.09245183624322698
           },
           "item_item_liked": {
             "quota": 200,
@@ -169,8 +170,8 @@
               ],
               "mean": 0.4459840257409671
             },
-            "share_of_union_hits": 0.709428517658867,
-            "share_of_union_hits_only_this_source": 0.16410513769525123
+            "share_of_union_hits": 0.8113335340156532,
+            "share_of_union_hits_only_this_source": 0.040700883002207505
           },
           "popularity_decay_90d": {
             "quota": 100,
@@ -188,22 +189,22 @@
               ],
               "mean": 0.427283055657859
             },
-            "share_of_union_hits": 0.42080170629195157,
-            "share_of_union_hits_only_this_source": 0.048569725864123954
+            "share_of_union_hits": 0.7207254665863937,
+            "share_of_union_hits_only_this_source": 0.024056793096528195
           }
         },
         "union_recall": {
           "ci95": [
-            0.39174469381790683,
-            0.4066092807237856
+            0.48795161795784064,
+            0.5026049239098614
           ],
-          "mean": 0.3995304205638485
+          "mean": 0.49561614947168586
         },
         "union_size": {
-          "max": 481,
-          "mean": 336.09248069822087,
-          "min": 237,
-          "p50": 332.0
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500.0
         }
       }
     },
@@ -212,7 +213,7 @@
         "n_relevant_labels": 316358,
         "n_users": 3951,
         "sources": {
-          "als_implicit_binary": {
+          "als_implicit_centered": {
             "quota": 200,
             "recall@200": {
               "ci95": [
@@ -272,40 +273,40 @@
         },
         "union_recall": {
           "ci95": [
-            0.3634993276455765,
-            0.37517957221995774
+            0.694235326914859,
+            0.7066350005520622
           ],
-          "mean": 0.36922086959908795
+          "mean": 0.7009426853674064
         },
         "union_size": {
-          "max": 100,
-          "mean": 100.0,
-          "min": 100,
-          "p50": 100.0
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500.0
         }
       },
       "warm": {
         "n_relevant_labels": 117625,
         "n_users": 5817,
         "sources": {
-          "als_implicit_binary": {
+          "als_implicit_centered": {
             "quota": 200,
             "recall@200": {
               "ci95": [
-                0.2931447759743261,
-                0.30768398066516345
+                0.34980715099083143,
+                0.3644628369011993
               ],
-              "mean": 0.3005275104766665
+              "mean": 0.3569954297872995
             },
             "recall@500": {
               "ci95": [
-                0.4386386380913441,
-                0.4551722259199928
+                0.49261824537172066,
+                0.5084283069680265
               ],
-              "mean": 0.44662170311054894
+              "mean": 0.5002203378628732
             },
-            "share_of_union_hits": 0.705231410159047,
-            "share_of_union_hits_only_this_source": 0.19506585371145876
+            "share_of_union_hits": 0.8857646205395696,
+            "share_of_union_hits_only_this_source": 0.09022764171473971
           },
           "item_item_liked": {
             "quota": 200,
@@ -323,8 +324,8 @@
               ],
               "mean": 0.4637325740686687
             },
-            "share_of_union_hits": 0.7291644064486732,
-            "share_of_union_hits_only_this_source": 0.15616117343285527
+            "share_of_union_hits": 0.8171093992884038,
+            "share_of_union_hits_only_this_source": 0.034301702994922106
           },
           "popularity_decay_90d": {
             "quota": 100,
@@ -342,22 +343,22 @@
               ],
               "mean": 0.4436733465182469
             },
-            "share_of_union_hits": 0.44075335777985114,
-            "share_of_union_hits_only_this_source": 0.04845184108316879
+            "share_of_union_hits": 0.7293861618708763,
+            "share_of_union_hits_only_this_source": 0.023437769871152717
           }
         },
         "union_recall": {
           "ci95": [
-            0.4124052197334689,
-            0.4273018229336194
+            0.5114594663696125,
+            0.5276066663631598
           ],
-          "mean": 0.4194889228116809
+          "mean": 0.5196074677929692
         },
         "union_size": {
-          "max": 481,
-          "mean": 335.9441292762592,
-          "min": 237,
-          "p50": 331.0
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500.0
         }
       }
     },
@@ -366,7 +367,7 @@
         "n_relevant_labels": 172805,
         "n_users": 3924,
         "sources": {
-          "als_implicit_binary": {
+          "als_implicit_centered": {
             "quota": 200,
             "recall@200": {
               "ci95": [
@@ -426,40 +427,40 @@
         },
         "union_recall": {
           "ci95": [
-            0.3993492714740558,
-            0.413998178177284
+            0.7179980750357331,
+            0.7318391622223749
           ],
-          "mean": 0.4062140362209379
+          "mean": 0.7248967164982321
         },
         "union_size": {
-          "max": 100,
-          "mean": 100.0,
-          "min": 100,
-          "p50": 100.0
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500.0
         }
       },
       "warm": {
         "n_relevant_labels": 53213,
         "n_users": 5048,
         "sources": {
-          "als_implicit_binary": {
+          "als_implicit_centered": {
             "quota": 200,
             "recall@200": {
               "ci95": [
-                0.31579125096955374,
-                0.33397483292054386
+                0.38386663446803354,
+                0.4027061588220266
               ],
-              "mean": 0.32498520152514165
+              "mean": 0.39354814492720286
             },
             "recall@500": {
               "ci95": [
-                0.4549599831703197,
-                0.47365560480107166
+                0.5207324074004807,
+                0.5400115122337068
               ],
-              "mean": 0.46425668790472413
+              "mean": 0.5303090674292867
             },
-            "share_of_union_hits": 0.724443464844611,
-            "share_of_union_hits_only_this_source": 0.18095657923738154
+            "share_of_union_hits": 0.899820542594743,
+            "share_of_union_hits_only_this_source": 0.08803969175551568
           },
           "item_item_liked": {
             "quota": 200,
@@ -477,8 +478,8 @@
               ],
               "mean": 0.483912135572495
             },
-            "share_of_union_hits": 0.7415913599294688,
-            "share_of_union_hits_only_this_source": 0.13621335684372934
+            "share_of_union_hits": 0.8251873746437243,
+            "share_of_union_hits_only_this_source": 0.027939054857665645
           },
           "popularity_decay_90d": {
             "quota": 100,
@@ -496,22 +497,22 @@
               ],
               "mean": 0.4645456283209482
             },
-            "share_of_union_hits": 0.46863566233193743,
-            "share_of_union_hits_only_this_source": 0.05073837337447653
+            "share_of_union_hits": 0.7361624265456209,
+            "share_of_union_hits_only_this_source": 0.02445546993208769
           }
         },
         "union_recall": {
           "ci95": [
-            0.4349494380886157,
-            0.45365280330854074
+            0.5353418467118558,
+            0.5545173625855389
           ],
-          "mean": 0.4439854632203327
+          "mean": 0.5447876968414106
         },
         "union_size": {
-          "max": 481,
-          "mean": 334.6143026941363,
-          "min": 237,
-          "p50": 329.0
+          "max": 500,
+          "mean": 500.0,
+          "min": 500,
+          "p50": 500.0
         }
       }
     }
@@ -526,23 +527,23 @@
   },
   "timing_seconds": {
     "sources": {
-      "als_implicit_binary": {
+      "als_implicit_centered": {
         "backfill": false,
-        "fit": 1884.43,
-        "recommend": 18.55
+        "fit": 2405.3,
+        "recommend": 37.47
       },
       "item_item_liked": {
         "backfill": false,
-        "fit": 29.24,
-        "recommend": 5.06
+        "fit": 55.67,
+        "recommend": 9.94
       },
       "popularity_decay_90d": {
         "backfill": false,
-        "fit": 3.89,
-        "recommend": 4.2
+        "fit": 6.07,
+        "recommend": 7.94
       }
     },
-    "union": 2.27
+    "union": 21.81
   },
   "window": "val"
 }
