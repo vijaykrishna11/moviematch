@@ -116,4 +116,11 @@ def test_pipeline_on_fixture(tmp_path, spark, monkeypatch):
     # re-ordering cannot change what the candidate set reaches (200 covers the whole union)
     assert ranked["recall@200"]["mean"] == pytest.approx(union)
     assert "lambdarank" not in ranking["paired_difference"]["warm"]
+
+    # ---- Phase 4: the serving bundle gives the same lists as the offline pipeline ---
+    assert cli.main(["export-serving", "--config", str(cfg_path)]) == 0
+    assert cli.main(["check-serving", "--config", str(cfg_path)]) == 0
+    check = json.loads((tmp_path / "results" / "serving" / "consistency.json").read_text())
+    assert check["n_users"] == 20
+    assert check["share_same_order"] == 1.0
     shutil.rmtree(data_dir / "processed", ignore_errors=True)

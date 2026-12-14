@@ -174,3 +174,11 @@ ranker:
   early_stopping_rounds: 100
   params: {learning_rate: 0.05, min_data_in_leaf: 500, feature_fraction: 0.8}
   grid: {num_leaves: [15, 31, 63], lambdarank_truncation_level: [20, 100]}
+
+# ---- Phase 4 ---------------------------------------------------------------------------
+# The API serves the models as of this window's query moment, so the demo behaves like the
+# system that was evaluated. `demo_users` random users come with their histories.
+serving:
+  window: test
+  demo_users: 300
+  seed: 0

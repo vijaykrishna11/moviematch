@@ -101,3 +101,7 @@ ranker:
   early_stopping_rounds: 15
   params: {learning_rate: 0.1, min_data_in_leaf: 20, num_threads: 1}
   grid: {num_leaves: [7]}
+
+serving:
+  window: val
+  demo_users: 20

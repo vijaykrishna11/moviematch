@@ -19,8 +19,13 @@ DAY = 86_400
 CHUNK = 500_000
 
 
+def genre_names(movies: pd.DataFrame) -> list[str]:
+    """Column names of :func:`genre_matrix`."""
+    return sorted({g for gs in movies["genres"] for g in gs})
+
+
 def genre_matrix(movies: pd.DataFrame, n_items: int) -> np.ndarray:
-    genres = sorted({g for gs in movies["genres"] for g in gs})
+    genres = genre_names(movies)
     col = {g: i for i, g in enumerate(genres)}
     out = np.zeros((n_items, max(len(genres), 1)), dtype=np.float32)
     for item, gs in zip(movies["item_idx"], movies["genres"], strict=True):
@@ -143,12 +148,25 @@ def build_features(
     like_threshold: float = 4.0,
 ) -> tuple[np.ndarray, list[str]]:
     """Float32 matrix with one row per candidate, in the candidates' order, and column names."""
+    per_item = item_table(train, movies, n_items, t_c, like_threshold)
+    return feature_matrix(
+        cands, per_item, genre_matrix(movies, n_items), histories, t_c, like_threshold
+    )
+
+
+def feature_matrix(
+    cands: pd.DataFrame,
+    per_item: dict[str, np.ndarray],
+    genres: np.ndarray,
+    histories: UserHistories,
+    t_c: int,
+    like_threshold: float = 4.0,
+) -> tuple[np.ndarray, list[str]]:
+    """:func:`build_features` with the per-item part ready, which is how serving calls it."""
     rows = pd.Index(histories.users).get_indexer(cands["user_idx"].to_numpy())
     if (rows < 0).any():
         raise ValueError("candidates include users without a query in this window")
     items = cands["item_idx"].to_numpy()
-    genres = genre_matrix(movies, n_items)
-    per_item = item_table(train, movies, n_items, t_c, like_threshold)
     per_user, share, liking = user_table(
         histories, per_item["item_release_year"], genres, t_c, like_threshold
     )

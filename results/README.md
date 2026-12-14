@@ -11,6 +11,7 @@ commands. Never raw or processed MovieLens data.
 | `rank/` | candidate union on the ranker's training window, ranker training record |
 | `val/` | validation window: baselines, ALS tuning, retrieval, candidate union, ranking |
 | `test/` | test window, run once with `--final`: baselines, retrieval, candidate union, ranking |
+| `serving/` | the app's lists against the offline pipeline's, and API load tests |
 
 Start with [`ml32m/test/ranking.md`](ml32m/test/ranking.md) for the final comparison. Validation
 numbers for tuned models are optimistic, because their settings were chosen there.
@@ -18,6 +19,7 @@ numbers for tuned models are optimistic, because their settings were chosen ther
 Each JSON file records the git commit and config hash that produced it. The `val/` and `rank/`
 retrieval and candidate records name a commit ending in `-dirty`: they were run with changes that
 were committed afterwards. All four test records come from the clean commit `1f3d6d4`.
+The `serving/` records were also made just before the serving code was committed.
 
 Results from `configs/fixture.yaml` go to
 `$MOVIEMATCH_DATA_DIR/results/fixture`, not here, because they describe synthetic data.

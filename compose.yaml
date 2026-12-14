@@ -1,0 +1,21 @@
+# `make docker-up` starts the API and the demo page. Both listen on this machine only.
+# MOVIEMATCH_SERVING_DIR is the bundle written by `make export-serving`.
+services:
+  api:
+    build: {context: ., target: api}
+    image: moviematch-api
+    volumes:
+      - type: bind
+        source: ${MOVIEMATCH_SERVING_DIR:?set it to the folder that export-serving wrote}
+        target: /bundle
+        read_only: true
+        bind: {create_host_path: false}
+    ports: ["127.0.0.1:8000:8000"]
+  demo:
+    build: {context: ., target: demo}
+    image: moviematch-demo
+    environment:
+      MOVIEMATCH_API_URL: http://api:8000
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:8501:8501"]

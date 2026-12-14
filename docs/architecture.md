@@ -1,7 +1,7 @@
 # Architecture
 
-Phases 1 to 3 implement the offline half. The serving half (Phase 4) is planned and described here so
-the boundaries are clear.
+Phases 1 to 3 are the offline half. Phase 4 is the serving half. They share the candidate and ranking
+code, and the only thing passed between them is the serving bundle.
 
 ## Offline (batch, Spark in local mode)
 
@@ -28,7 +28,7 @@ and easy to test. A Spark version of item-item has not been built or timed for c
 one retriever that trains in Spark, because Spark's ALS is a solid implementation of a method
 that is slow to write well by hand.
 
-## Retrievers so far
+## Retrievers
 
 * Popularity: all-time liked count, last-365-days count, and exponentially decayed count.
 * Item-item: binary cosine with shrinkage on co-rating counts, top 100 neighbors per item,
@@ -41,7 +41,7 @@ that is slow to write well by hand.
   minus 3, so low ratings push away). Only the item factors are kept. User vectors are folded
   in at scoring time from the history the evaluation passes, by solving the same normal
   equations as Spark's last half-iteration; for a full training history this reproduces Spark's
-  own user vector (`tests/test_als.py`). So the simulated low-history runs, and later the API,
+  own user vector (`tests/test_als.py`). So the simulated low-history runs and the API
   get a vector built from exactly the history they see. Items with no factor or too few
   ratings before the cutoff (`min_item_support`) are not recommended; users with no usable
   history fall back to popularity.
@@ -79,8 +79,37 @@ holdout from that same window decides early stopping and the choice between six 
 chosen model has 31 leaves and 234 trees. By split gain it relies most on the rank by decayed
 popularity (37%), likes in the last 30 days (16%) and the ALS rank (14%).
 
-## Online (Phase 4, planned)
+## Online (Phase 4)
 
-FastAPI loads exported artifacts (no Spark, no Java in the serving image), generates candidates,
-removes seen items, re-ranks with LightGBM and returns 10 movies with reason codes that come only
-from the user's real history. Streamlit calls the API. Docker Compose starts both.
+`make export-serving` fits the candidate sources on ratings before the test window's query moment
+(2022-10-01), the same way the evaluation did, and writes a bundle to
+`$MOVIEMATCH_DATA_DIR/artifacts/serving/`: the fitted arrays of each source, the per-movie ranker
+features, the movie table, the ranker, and the histories of 300 random users for the demo.
+
+The engine (`serving/engine.py`) answers one request with the functions the offline runs use:
+each source's `recommend` with seen movies removed, `build_union`, `feature_matrix`, the ranker.
+Only per-movie features are precomputed. The ALS user vector is folded in from the history in the
+request, so new ratings change the list at once, with no retraining. A user with no ratings gets
+the ranker's order of the popular movies. `make check-serving` compares the engine's lists with
+the offline pipeline's, to catch differences between the two paths.
+
+Each recommendation carries reasons. They are facts about the user's history or the movie: the
+well-rated movie that adds most to the item-item score, a genre the user rates above their own
+mean, or recent popularity. They do not explain how the ranker weighed its features.
+
+The API (FastAPI, `serving/api.py`):
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | status, query moment, catalog size |
+| `GET /movies/search?q=` | title search, most-rated first |
+| `GET /users`, `GET /users/{id}` | demo users and their recent ratings |
+| `POST /recommendations` | top `k` for a demo `user_id`, or for `ratings` sent in the request |
+
+It keeps no state and stores nothing. It has no login or rate limit, so it should stay on a local
+machine. The demo page (`app/streamlit_app.py`) talks only to the API. `compose.yaml` starts both;
+the API image contains neither Spark nor Java, and the bundle is mounted read-only.
+
+Limits: the models are frozen at the cutoff, so later movies are unknown. Ratings sent in a request
+count as made just before the cutoff. The ranker learned from real MovieLens histories, and how
+well it does on a few hand-picked ratings has not been measured.

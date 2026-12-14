@@ -4,9 +4,13 @@ CONFIG ?= configs/ml32m.yaml
 PY := uv run python
 MM := $(PY) -m moviematch.cli
 FIXTURE_DIR ?= /tmp/moviematch-fixture
+MOVIEMATCH_DATA_DIR ?= $(HOME)/moviematch-data
+SERVING_DIR ?= $(MOVIEMATCH_DATA_DIR)/artifacts/serving
+WORKERS ?= 1
 
 .PHONY: setup data validate etl sessions split-stats split baselines phase1 test-eval \
         tune-als retrieval candidates candidates-all phase2 train-ranker rank phase3 test-eval-phase2 \
+        export-serving check-serving api demo load-test docker-up docker-down \
         test test-fast lint format fixture fixture-e2e clean-fixture
 
 setup:            ## create the pinned Python 3.12 environment from uv.lock
@@ -64,6 +68,28 @@ test-eval-phase2: ## the one-off Phase 2 run on the test window
 	$(MM) retrieval --config $(CONFIG) --window test --final
 	$(MM) candidates --config $(CONFIG) --window test --final
 
+export-serving:   ## fit the models at the serving cutoff and write the API's bundle
+	$(MM) export-serving --config $(CONFIG)
+
+check-serving:    ## the serving path against the offline pipeline, for the demo users
+	$(MM) check-serving --config $(CONFIG)
+
+api:              ## the API on http://127.0.0.1:8000 (docs at /docs)
+	OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run uvicorn --factory \
+		moviematch.serving.api:create_app --port 8000 --workers $(WORKERS)
+
+demo:             ## the demo page on http://127.0.0.1:8501; needs the API
+	uv run streamlit run app/streamlit_app.py --server.address 127.0.0.1 --server.port 8501
+
+load-test:        ## latency and throughput of the running API
+	$(PY) scripts/load_test.py --label $(WORKERS)-worker --out results/ml32m/serving
+
+docker-up:        ## API and demo page in containers
+	MOVIEMATCH_SERVING_DIR=$(SERVING_DIR) docker compose up --build --detach --wait
+
+docker-down:
+	MOVIEMATCH_SERVING_DIR=$(SERVING_DIR) docker compose down
+
 test:
 	uv run pytest
 
@@ -71,13 +97,13 @@ test-fast:        ## unit tests without Spark
 	uv run pytest -m "not spark"
 
 lint:
-	uv run ruff check src tests scripts
-	uv run ruff format --check src tests scripts
+	uv run ruff check src tests scripts app
+	uv run ruff format --check src tests scripts app
 	uv run mypy
 
 format:
-	uv run ruff format src tests scripts
-	uv run ruff check --fix src tests scripts
+	uv run ruff format src tests scripts app
+	uv run ruff check --fix src tests scripts app
 
 fixture:          ## synthetic MovieLens-format data (no real rows)
 	$(PY) scripts/make_fixture.py $(FIXTURE_DIR)/raw/ml-32m

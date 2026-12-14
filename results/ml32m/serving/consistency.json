@@ -1,0 +1,31 @@
+{
+  "bundle_git_commit": "62af39cf2acd3b2dacd480c740b1f3c00c57de37-dirty",
+  "command": "/mnt/c/Users/vijay/Desktop/moviematch/src/moviematch/cli.py check-serving --config configs/ml32m.yaml",
+  "config_hash": "be911841b4fe",
+  "created_at": "2026-12-14T04:14:54.429117+00:00",
+  "git_commit": "62af39cf2acd3b2dacd480c740b1f3c00c57de37-dirty",
+  "hardware": {
+    "cpu_count": 12,
+    "machine": "x86_64",
+    "memory_gb": 7.5,
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "processor": "x86_64"
+  },
+  "k": 10,
+  "mean_overlap": 1.0,
+  "min_overlap": 1.0,
+  "n_users": 300,
+  "share_same_order": 1.0,
+  "share_same_set": 1.0,
+  "software": {
+    "fastapi": "0.168.0",
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.1",
+    "pyspark": "4.3.0",
+    "python": "3.12.3",
+    "scipy": "1.18.1"
+  },
+  "window": "test"
+}

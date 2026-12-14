@@ -15,7 +15,7 @@ October 2023).
 | 1 | Download, validation, ETL, temporal split, metrics, popularity and item-item baselines | Done |
 | 2 | Spark ALS retrieval and candidate union | Done |
 | 3 | LightGBM LambdaRank re-ranking | Done |
-| 4 | FastAPI, Streamlit, Docker Compose, load test, docs polish | Not started |
+| 4 | FastAPI, Streamlit, Docker Compose, load test | Done |
 | 5 | Stretch: two-tower (PyTorch), exact vs FAISS, MMR, tag content retriever | Not started |
 
 ## Results on MovieLens 32M
@@ -48,6 +48,41 @@ groups have different labels, so the two should not be compared.
 
 All tables, with other thresholds, history-size slices and run records:
 [results/README.md](results/README.md).
+
+## Demo: API and web page
+
+The demo needs the full run below and then one export, which fits the models as of the test window's
+query moment (about 25 minutes on the laptop used here):
+
+```bash
+make export-serving   # writes $MOVIEMATCH_DATA_DIR/artifacts/serving (72 MB)
+make check-serving    # compares the app's lists with the offline pipeline's
+make api              # http://127.0.0.1:8000, interactive docs at /docs
+make demo             # http://127.0.0.1:8501, in a second terminal
+```
+
+Or run both in containers with `make docker-up`, and stop them with `make docker-down`. Docker must be
+able to read the export folder; on Windows with WSL 2, either turn on Docker Desktop's integration
+for the Linux distribution or copy the folder to the Windows drive and pass `SERVING_DIR=`.
+
+On the page you can rate movies and see the list change, or pick one of 300 real MovieLens users.
+Each movie comes with reasons taken from the ratings, such as "People who liked The Godfather (1972)
+often liked this too (you gave it 4)". For all 300 users the app's top 10 was identical, in the same
+order, to the offline pipeline's ([record](results/ml32m/serving/consistency.json)).
+
+**Latency**, 1,000 requests per row, client and server on the same 12-thread laptop in WSL 2:
+
+| Server processes | Clients | Requests/s | p50 | p95 | p99 |
+|---|---|---|---|---|---|
+| 1 | 1 | 58.8 | 16.6 ms | 19.5 ms | 24.4 ms |
+| 1 | 4 | 66.4 | 56.0 ms | 85.0 ms | 95.2 ms |
+| 1 | 16 | 59.4 | 234.7 ms | 406.7 ms | 462.8 ms |
+| 4 | 1 | 58.9 | 16.7 ms | 19.4 ms | 24.4 ms |
+| 4 | 4 | 157.0 | 22.7 ms | 37.2 ms | 47.9 ms |
+| 4 | 16 | 127.7 | 114.9 ms | 201.1 ms | 244.4 ms |
+
+No request failed. Each server process used about 430 MB of memory. These are local measurements, not a
+capacity claim.
 
 ## Quick start (synthetic fixture, about a minute)
 
@@ -103,7 +138,7 @@ Details, metric definitions and denominators: [docs/evaluation.md](docs/evaluati
 ## Data, license and attribution
 
 MovieLens 32M is provided by GroupLens Research at the University of Minnesota. This project is
-not endorsed by the University of Minnesota or GroupLens. The data is not redistributed here:
+not endorsed by the University of Minnesota or GroupLens. No data is included here:
 `make data` downloads it from the official site, and the tests use synthetic data only. See
 [docs/data-license.md](docs/data-license.md) for the terms and what they mean for this project.
 
@@ -113,6 +148,9 @@ not endorsed by the University of Minnesota or GroupLens. The data is not redist
 
 ## Known limitations
 
+* The demo's models are frozen at 2022-10-01, so they know no later movies or ratings. The offline
+  scores describe MovieLens users with real histories; quality on a few hand-picked ratings was not
+  measured.
 * Rating time is not watch time. Many users rate older films in bursts, often when they join, so
   "future" labels can be films watched years earlier, and popularity of older films looks
   stronger than it would in a live product. `make sessions` measures how common this is.
@@ -125,8 +163,9 @@ not endorsed by the University of Minnesota or GroupLens. The data is not redist
 ## Repository layout
 
 ```
+app/                Streamlit demo page
 configs/            run configs (full data, synthetic fixture)
-scripts/            synthetic fixture generator
+scripts/            synthetic fixture generator, API load test
 src/moviematch/
   data/             download, ingest, validate, etl, sessions
   split/            cutoffs and per-window queries and labels
@@ -134,6 +173,7 @@ src/moviematch/
   retrieval/        popularity, item-item, ALS, shared seen-filtering and top-K
   candidates/       union of the retrievers' top lists
   ranking/          ranker features, LambdaRank training and evaluation
+  serving/          exported bundle, recommendation engine, API, consistency check
   eval/             metrics, protocol, baselines runner, run records
 tests/              unit, Spark leakage and end-to-end tests
 docs/               architecture, evaluation, data license, sources

@@ -226,6 +226,25 @@ def cmd_rank(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export_serving(cfg: Config, args: argparse.Namespace) -> int:
+    """Fit the candidate sources at the serving cutoff and write the API's bundle."""
+    from moviematch.serving.bundle import export
+
+    rep = export(cfg, str(cfg.section("serving").get("window", "test")))
+    print(f"wrote {rep['path']} (query moment {rep['t_c_iso']}, {rep['n_demo_users']} demo users)")
+    return 0
+
+
+def cmd_check_serving(cfg: Config, args: argparse.Namespace) -> int:
+    """Compare the serving path's lists with the offline pipeline's, without labels."""
+    from moviematch.serving.check import run
+
+    rep = run(cfg)
+    keys = ("n_users", "mean_overlap", "min_overlap", "share_same_set", "share_same_order")
+    print(json.dumps({key: rep[key] for key in keys}, indent=2))
+    return 0
+
+
 COMMANDS = {
     "download": cmd_download,
     "validate": cmd_validate,
@@ -239,6 +258,8 @@ COMMANDS = {
     "candidates": cmd_candidates,
     "train-ranker": cmd_train_ranker,
     "rank": cmd_rank,
+    "export-serving": cmd_export_serving,
+    "check-serving": cmd_check_serving,
 }
 
 
