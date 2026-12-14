@@ -1,7 +1,23 @@
 # Results
 
-Generated metrics only: JSON run records and Markdown tables written by the `baselines` command
-(and later phases). Never raw or processed MovieLens data.
+Generated metrics only: JSON run records and Markdown tables written by the pipeline
+commands. Never raw or processed MovieLens data.
 
-No full-data results have been produced yet. Results from `configs/fixture.yaml` go to
+`ml32m/` holds the MovieLens 32M results:
+
+| Folder | Contents |
+|---|---|
+| `data/` | validation report, rating bursts, monthly counts, split dates and sizes |
+| `rank/` | candidate union on the ranker's training window, ranker training record |
+| `val/` | validation window: baselines, ALS tuning, retrieval, candidate union, ranking |
+| `test/` | test window, run once with `--final`: baselines, retrieval, candidate union, ranking |
+
+Start with [`ml32m/test/ranking.md`](ml32m/test/ranking.md) for the final comparison. Validation
+numbers for tuned models are optimistic, because their settings were chosen there.
+
+Each JSON file records the git commit and config hash that produced it. The `val/` and `rank/`
+retrieval and candidate records name a commit ending in `-dirty`: they were run with changes that
+were committed afterwards. All four test records come from the clean commit `1f3d6d4`.
+
+Results from `configs/fixture.yaml` go to
 `$MOVIEMATCH_DATA_DIR/results/fixture`, not here, because they describe synthetic data.

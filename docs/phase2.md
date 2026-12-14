@@ -1,7 +1,7 @@
 # Phase 2: running ALS and the candidate union on the full data
 
-Phase 2 has been run only on the synthetic fixture so far (`make fixture-e2e`); no MovieLens
-numbers for ALS or the union exist yet. On the machine that holds the processed data:
+Results are in `results/ml32m/val/` and `results/ml32m/test/`. To reproduce them on a machine that
+holds the processed data:
 
 ```
 make tune-als        # 11 ALS fits on the validation window; writes results/ml32m/val/als_tuning.*

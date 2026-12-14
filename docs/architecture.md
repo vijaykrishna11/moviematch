@@ -1,6 +1,6 @@
 # Architecture
 
-Phases 1 and 2 implement the offline half. The serving half (Phase 4) is planned and described here so
+Phases 1 to 3 implement the offline half. The serving half (Phase 4) is planned and described here so
 the boundaries are clear.
 
 ## Offline (batch, Spark in local mode)
@@ -17,7 +17,10 @@ the boundaries are clear.
    retriever, score users in chunks, remove seen items, take the top K, evaluate.
 6. `tune-als` (validation window only), `retrieval` - Spark ALS variants, evaluated the same way.
 7. `candidates` - the union of several retrievers' top lists, evaluated and saved as Parquet
-   under `$MOVIEMATCH_DATA_DIR/artifacts/candidates/<window>/` for the Phase 3 ranker.
+   under `$MOVIEMATCH_DATA_DIR/artifacts/candidates/<window>/` for the ranker.
+8. `train-ranker` - LambdaRank on the `rank` window's candidates, saved under
+   `$MOVIEMATCH_DATA_DIR/artifacts/ranker/`; `rank` re-orders a later window's candidates and
+   evaluates the result.
 
 Spark is used for the steps that touch all 32M ratings with joins and windows. Retrievers that are
 simple matrix operations (popularity, item-item) run in NumPy and SciPy, which keeps them short
@@ -57,6 +60,24 @@ columns, and the share of hits only one source found, refer to its top `budget` 
 `candidates.json` reports, per cohort and threshold: union recall, union size, and for each
 source its recall at its quota, its recall at the whole budget (one retriever given every
 slot), its share of the union's relevant hits, and the share only it found.
+
+## Ranker (Phase 3)
+
+A LightGBM LambdaRank model scores each candidate in the union, and the top 10 scores are the
+recommendations. Its features (`ranking/features.py`) use only events before the query moment:
+
+* each source's rank and score for the movie, and how many sources proposed it;
+* movie: rating count, mean rating and like share (both shrunk), likes in the last 30, 90 and 365
+  days, trend, days since its first rating, release year;
+* user: history size, mean rating, like share, days since the last rating, mean release year;
+* match: the user's share of history in the movie's genres, how they rate those genres against
+  their own mean, and the gap between the movie's year and the user's mean year.
+
+It trains on the `rank` window, with label 1 for candidates rated 4.0 or more in the window and 0
+for the rest. Both cohorts train it; users with no relevant candidate are left out. A 20% user
+holdout from that same window decides early stopping and the choice between six settings. The
+chosen model has 31 leaves and 234 trees. By split gain it relies most on the rank by decayed
+popularity (37%), likes in the last 30 days (16%) and the ALS rank (14%).
 
 ## Online (Phase 4, planned)
 

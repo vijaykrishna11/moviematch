@@ -12,15 +12,42 @@ October 2023).
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Research, design, temporal protocol | Done (see [docs/evaluation.md](docs/evaluation.md), [docs/architecture.md](docs/architecture.md)) |
-| 1 | Download, validation, ETL, temporal split, metrics, popularity and item-item baselines | Code and tests done; full-data results not yet produced |
-| 2 | Spark ALS retrieval and candidate union | Not started |
-| 3 | LightGBM LambdaRank re-ranking | Not started |
+| 1 | Download, validation, ETL, temporal split, metrics, popularity and item-item baselines | Done |
+| 2 | Spark ALS retrieval and candidate union | Done |
+| 3 | LightGBM LambdaRank re-ranking | Done |
 | 4 | FastAPI, Streamlit, Docker Compose, load test, docs polish | Not started |
 | 5 | Stretch: two-tower (PyTorch), exact vs FAISS, MMR, tag content retriever | Not started |
 
-**No MovieLens metrics are reported yet.** Every number in this repository so far comes from a
-synthetic fixture that exists only to test the code. Full-data results will be added with the
-command, config hash, split dates, hardware and software versions that produced them.
+## Results on MovieLens 32M
+
+Test window: queries at 2022-10-01, labels from the 12 months after it, relevant at 4.0 stars or
+more. It was run once, after every model and setting had been chosen on earlier windows.
+Brackets are 95% bootstrap intervals over users.
+
+**Users with a rating history (5,616)**
+
+| Method | NDCG@10 | Recall@10 | HitRate@10 | Recall@50 |
+|---|---|---|---|---|
+| Item-item | 0.1007 [0.0966, 0.1052] | 0.0522 | 0.3925 | 0.1493 |
+| Popularity, 90-day decay | 0.1197 [0.1148, 0.1244] | 0.0766 | 0.4696 | 0.1747 |
+| Implicit ALS, centered ratings | 0.1208 [0.1163, 0.1257] | 0.0653 | 0.4450 | 0.1823 |
+| Reciprocal rank fusion of the three | 0.1302 [0.1251, 0.1357] | 0.0710 | 0.4733 | 0.1937 |
+| **LambdaRank on the candidate union** | **0.1673** [0.1620, 0.1728] | **0.1024** | **0.5748** | **0.2431** |
+
+* On the same users, LambdaRank's NDCG@10 is higher than centered ALS by 0.0466
+  [0.0423, 0.0511] and higher than reciprocal rank fusion by 0.0371 [0.0329, 0.0418].
+* The 500-movie candidate union holds 0.5497 [0.5418, 0.5571] of the relevant labels, against
+  0.5188 for centered ALS given all 500 slots. That is the ceiling for any re-ranker here.
+* On the validation window the same ranker scored 0.1349 NDCG@10, against 0.1116 for centered ALS.
+
+**New users (4,360, no history at the query moment).** Every retriever falls back to popularity,
+and results for the ranker are mixed: NDCG@10 rose from 0.4108 to 0.4404, HitRate@10 went from
+0.8979 to 0.8865, and the validation window showed no gain (0.4264 against 0.4266). This is not
+evidence of personalization. The scores are higher than for users with a history because the two
+groups have different labels, so the two should not be compared.
+
+All tables, with other thresholds, history-size slices and run records:
+[results/README.md](results/README.md).
 
 ## Quick start (synthetic fixture, about a minute)
 
@@ -29,7 +56,7 @@ Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), and a JDK 17 or 21 
 ```bash
 make setup        # pinned environment from uv.lock
 make test         # unit, leakage and end-to-end tests
-make fixture-e2e  # whole Phase 1 pipeline on synthetic data in /tmp/moviematch-fixture
+make fixture-e2e  # Phase 1 and 2 pipelines on synthetic data in /tmp/moviematch-fixture
 ```
 
 ## Full MovieLens 32M run
@@ -47,11 +74,14 @@ make sessions     # how much of the data arrives in rating bursts
 make split-stats  # monthly counts and the cutoffs the config would use
 make split        # queries and labels for the rank, val and test windows
 make baselines    # popularity and item-item on the validation window
+make phase2       # ALS variants and the candidate union (see docs/phase2.md for tuning)
+make phase3       # train LambdaRank on the rank window, evaluate it on validation
 ```
 
 After `make split-stats`, freeze the chosen dates under `split.cutoffs` in
 `configs/ml32m.yaml` and commit them, so later runs cannot drift. The test window is evaluated
-only with `make test-eval`, once per final configuration.
+only with `--final`, once per final configuration: `make test-eval`, `make test-eval-phase2`, then
+`uv run python -m moviematch.cli rank --config configs/ml32m.yaml --window test --final`.
 
 Results land in `results/ml32m/` as JSON run records plus Markdown tables.
 
@@ -101,7 +131,9 @@ src/moviematch/
   data/             download, ingest, validate, etl, sessions
   split/            cutoffs and per-window queries and labels
   features/         point-in-time features
-  retrieval/        popularity, item-item, shared seen-filtering and top-K
+  retrieval/        popularity, item-item, ALS, shared seen-filtering and top-K
+  candidates/       union of the retrievers' top lists
+  ranking/          ranker features, LambdaRank training and evaluation
   eval/             metrics, protocol, baselines runner, run records
 tests/              unit, Spark leakage and end-to-end tests
 docs/               architecture, evaluation, data license, sources

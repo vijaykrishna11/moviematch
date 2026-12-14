@@ -84,10 +84,21 @@ interval. It is the ceiling for any re-ranker on that candidate set. The fair si
 comparison is each source's recall at the whole budget, since the union never holds more items
 than the budget. Labels on movies with no rating before the cutoff stay in every denominator.
 
+## Ranker
+
+The ranker trains on the `rank` window only, including its early stopping and choice of settings,
+so neither validation nor test labels reach it. `make rank` compares it with untrained orders of
+the same candidates: each source's own order, and reciprocal rank fusion of all of them.
+`ranking.md` also reports paired differences, the mean per-user gain of LambdaRank over each other
+order with a bootstrap interval over the same users.
+
+The test window was run once, from commit `1f3d6d4`, after all settings were fixed. No model was
+changed after its scores were seen.
+
 ## Run records
 
 `results/<config>/<window>/baselines.json` (and `retrieval.json`, `als_tuning.json`,
-`candidates.json`) holds the command, git commit, config hash, cutoffs,
+`candidates.json`, `ranking.json`) holds the command, git commit, config hash, cutoffs,
 query moment, label window, number of queries, label reachability, hardware, software versions,
 timings and all metrics. `baselines.md` renders the tables.
 
