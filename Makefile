@@ -6,7 +6,7 @@ MM := $(PY) -m moviematch.cli
 FIXTURE_DIR ?= /tmp/moviematch-fixture
 
 .PHONY: setup data validate etl sessions split-stats split baselines phase1 test-eval \
-        tune-als retrieval candidates candidates-all phase2 test-eval-phase2 \
+        tune-als retrieval candidates candidates-all phase2 train-ranker rank phase3 test-eval-phase2 \
         test test-fast lint format fixture fixture-e2e clean-fixture
 
 setup:            ## create the pinned Python 3.12 environment from uv.lock
@@ -51,6 +51,14 @@ candidates-all: candidates  ## also the rank window, which trains the Phase 3 ra
 	$(MM) candidates --config $(CONFIG) --window rank
 
 phase2: retrieval candidates-all
+
+train-ranker:     ## LambdaRank on the rank window's candidates
+	$(MM) train-ranker --config $(CONFIG)
+
+rank:             ## re-rank the validation candidates and evaluate the order
+	$(MM) rank --config $(CONFIG) --window val
+
+phase3: train-ranker rank
 
 test-eval-phase2: ## the one-off Phase 2 run on the test window
 	$(MM) retrieval --config $(CONFIG) --window test --final

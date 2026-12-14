@@ -95,3 +95,9 @@ candidates:
     - {model: item_item_all, n: 50, backfill: false}
     - {model: als_implicit_binary, n: 50, backfill: false}
     - {model: popularity_decay_90d, n: 30}
+
+ranker:
+  num_boost_round: 60
+  early_stopping_rounds: 15
+  params: {learning_rate: 0.1, min_data_in_leaf: 20, num_threads: 1}
+  grid: {num_leaves: [7]}

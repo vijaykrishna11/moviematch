@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=2.0",
     "scipy>=1.14",
     "pyyaml>=6.0",
+    "lightgbm>=4.5",
 ]
 
 [dependency-groups]

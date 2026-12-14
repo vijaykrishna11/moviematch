@@ -206,6 +206,26 @@ def cmd_candidates(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_train_ranker(cfg: Config, args: argparse.Namespace) -> int:
+    """LambdaRank on the rank window's candidates; other windows are never used for training."""
+    from moviematch.ranking.pipeline import train
+
+    record = train(cfg)
+    print(f"best setting: {record['best']}\nwrote {record['model_path']}")
+    return 0
+
+
+def cmd_rank(cfg: Config, args: argparse.Namespace) -> int:
+    """Re-rank one window's candidates with the trained model and evaluate the order."""
+    from moviematch.ranking.pipeline import evaluate
+
+    if not _guard_test(args):
+        return 2
+    evaluate(cfg, args.window)
+    print((cfg.results_dir / args.window / "ranking.md").read_text(encoding="utf-8"))
+    return 0
+
+
 COMMANDS = {
     "download": cmd_download,
     "validate": cmd_validate,
@@ -217,6 +237,8 @@ COMMANDS = {
     "retrieval": cmd_retrieval,
     "tune-als": cmd_tune_als,
     "candidates": cmd_candidates,
+    "train-ranker": cmd_train_ranker,
+    "rank": cmd_rank,
 }
 
 

@@ -104,4 +104,16 @@ def test_pipeline_on_fixture(tmp_path, spark, monkeypatch):
         "n_rows": cand["n_candidate_rows"],
     }
     _check_pinned(phase2, EXPECTED_PHASE2)
+
+    # ---- Phase 3: the ranker -------------------------------------------------------
+    assert cli.main(["candidates", "--config", str(cfg_path), "--window", "rank"]) == 0
+    assert cli.main(["train-ranker", "--config", str(cfg_path)]) == 0
+    assert cli.main(["rank", "--config", str(cfg_path), "--window", "test"]) == 2  # guarded
+    assert cli.main(["rank", "--config", str(cfg_path)]) == 0
+    ranking = json.loads((tmp_path / "results" / "val" / "ranking.json").read_text())
+    ranked = ranking["results"]["lambdarank"]["threshold_4"]["warm"]["metrics"]
+    assert 0.0 < ranked["ndcg@10"]["mean"] <= 1.0
+    # re-ordering cannot change what the candidate set reaches (200 covers the whole union)
+    assert ranked["recall@200"]["mean"] == pytest.approx(union)
+    assert "lambdarank" not in ranking["paired_difference"]["warm"]
     shutil.rmtree(data_dir / "processed", ignore_errors=True)

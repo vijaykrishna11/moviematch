@@ -163,3 +163,14 @@ candidates:
     - {model: item_item_liked, n: 200, backfill: false}
     - {model: als_implicit_centered, n: 200, backfill: false}
     - {model: popularity_decay_90d, n: 100}
+
+# ---- Phase 3 ---------------------------------------------------------------------------
+# LightGBM LambdaRank on the rank window's candidates. A fifth of that window's users is held out
+# for early stopping and for choosing among the grid, so validation is not used for training.
+ranker:
+  seed: 0
+  holdout_share: 0.2
+  num_boost_round: 1500
+  early_stopping_rounds: 100
+  params: {learning_rate: 0.05, min_data_in_leaf: 500, feature_fraction: 0.8}
+  grid: {num_leaves: [15, 31, 63], lambdarank_truncation_level: [20, 100]}
