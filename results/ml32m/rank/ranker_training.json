@@ -1,0 +1,132 @@
+{
+  "best": {
+    "holdout_ndcg@10": 0.2091880835064628,
+    "lambdarank_truncation_level": 20,
+    "num_leaves": 31,
+    "trees": 234
+  },
+  "command": "/mnt/c/Users/vijay/Desktop/moviematch/src/moviematch/cli.py train-ranker --config configs/ml32m.yaml",
+  "config": "configs/ml32m.yaml",
+  "config_hash": "12873af0e115",
+  "created_at": "2026-12-14T00:21:11.299147+00:00",
+  "cutoffs": {
+    "t_end": 1697164148,
+    "t_end_iso": "2023-10-13T02:29:08+00:00",
+    "t_rank": 1601510400,
+    "t_rank_iso": "2020-10-01T00:00:00+00:00",
+    "t_test": 1664582400,
+    "t_test_iso": "2022-10-01T00:00:00+00:00",
+    "t_val": 1633046400,
+    "t_val_iso": "2021-10-01T00:00:00+00:00"
+  },
+  "feature_gain_share": {
+    "genre_liking": 0.00810018795270091,
+    "genre_share": 0.013288782377292918,
+    "item_days_since_first": 0.047093966504019806,
+    "item_like_share": 0.002335223178708533,
+    "item_log_liked_30d": 0.16277510057198116,
+    "item_log_liked_365d": 0.00888799019304725,
+    "item_log_liked_90d": 0.018040651376973523,
+    "item_log_ratings": 0.016453833076690162,
+    "item_mean_rating": 0.00781701843749031,
+    "item_release_year": 0.007935744291409719,
+    "item_trend": 0.006424809391563968,
+    "n_sources": 0.005680380681025786,
+    "rank__als_implicit_centered": 0.13725645206211154,
+    "rank__item_item_liked": 0.013196738653132494,
+    "rank__popularity_decay_90d": 0.3747350043780465,
+    "score__als_implicit_centered": 0.04882181467841943,
+    "score__item_item_liked": 0.01230464999355588,
+    "score__popularity_decay_90d": 0.038964460430720015,
+    "user_days_since_last": 0.015930341027918696,
+    "user_like_share": 0.003798141324417303,
+    "user_log_history": 0.018939307763460648,
+    "user_mean_rating": 0.005328614030161863,
+    "user_mean_year": 0.006341242060076104,
+    "year_gap": 0.01954954556507545
+  },
+  "git_commit": "632eedc3f865be5ac365d6b1731251a0b92eff5c",
+  "hardware": {
+    "cpu_count": 12,
+    "machine": "x86_64",
+    "memory_gb": 7.5,
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "processor": "x86_64"
+  },
+  "label_window": [
+    1601510400,
+    1633046400
+  ],
+  "model_path": "/root/moviematch-data/artifacts/ranker/model.txt",
+  "n_holdout_warm_users": 1098,
+  "n_train_rows": 4913000,
+  "n_train_users": 9826,
+  "params": {
+    "deterministic": true,
+    "eval_at": [
+      10
+    ],
+    "feature_fraction": 0.8,
+    "force_row_wise": true,
+    "learning_rate": 0.05,
+    "metric": "ndcg",
+    "min_data_in_leaf": 500,
+    "objective": "lambdarank",
+    "seed": 0,
+    "verbosity": -1
+  },
+  "positive_share": 0.0698385914919601,
+  "query_moment": 1601510400,
+  "software": {
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.1",
+    "pyspark": "4.3.0",
+    "python": "3.12.3",
+    "scipy": "1.18.1"
+  },
+  "timing_seconds": {
+    "features": 4.2,
+    "training": 547.26
+  },
+  "trials": [
+    {
+      "holdout_ndcg@10": 0.2089151330449886,
+      "lambdarank_truncation_level": 20,
+      "num_leaves": 15,
+      "trees": 316
+    },
+    {
+      "holdout_ndcg@10": 0.2091880835064628,
+      "lambdarank_truncation_level": 20,
+      "num_leaves": 31,
+      "trees": 234
+    },
+    {
+      "holdout_ndcg@10": 0.20832514583201878,
+      "lambdarank_truncation_level": 20,
+      "num_leaves": 63,
+      "trees": 108
+    },
+    {
+      "holdout_ndcg@10": 0.20714996674513053,
+      "lambdarank_truncation_level": 100,
+      "num_leaves": 15,
+      "trees": 301
+    },
+    {
+      "holdout_ndcg@10": 0.20702857708594127,
+      "lambdarank_truncation_level": 100,
+      "num_leaves": 31,
+      "trees": 191
+    },
+    {
+      "holdout_ndcg@10": 0.20627795302926577,
+      "lambdarank_truncation_level": 100,
+      "num_leaves": 63,
+      "trees": 124
+    }
+  ],
+  "window": "rank"
+}
