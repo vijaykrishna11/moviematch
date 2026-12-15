@@ -16,7 +16,7 @@ October 2023).
 | 2 | Spark ALS retrieval and candidate union | Done |
 | 3 | LightGBM LambdaRank re-ranking | Done |
 | 4 | FastAPI, Streamlit, Docker Compose, load test | Done |
-| 5 | Stretch: two-tower (PyTorch), exact vs FAISS, MMR, tag content retriever | Not started |
+| 5 | Experiments: MMR variety, tag content, two-tower (PyTorch), exact vs FAISS | Done, validation only (see [docs/phase5.md](docs/phase5.md)) |
 
 ## Results on MovieLens 32M
 
@@ -84,6 +84,22 @@ order, to the offline pipeline's ([record](results/ml32m/serving/consistency.jso
 No request failed. Each server process used about 430 MB of memory. These are local measurements, not a
 capacity claim.
 
+## Phase 5 experiments (validation window only)
+
+These came after the test run, so they were measured on the validation window and do not change
+the system above. Details: [docs/phase5.md](docs/phase5.md).
+
+* **Variety (MMR).** A more varied top 10 costs little: at the chosen setting genre variety rises
+  from 0.774 to 0.812 and NDCG@10 drops by 1.1%. The demo page has it as an option.
+* **Two-tower model (PyTorch, CPU).** On its own it reaches as many relevant movies in its top 500
+  as centered ALS (0.5041 against 0.5005) but orders the top 10 worse (NDCG@10 0.0898 against
+  0.1116). As one more ranker feature it lifts NDCG@10 from 0.1349 to 0.1382, +0.0032
+  [+0.0012, +0.0053] on the same users: a small, real gain, not yet tested on a fresh window or
+  served.
+* **Tag content retriever.** Weak alone (recall@500 0.3214) and no help as a ranker feature.
+* **Exact search against FAISS.** Over 28,572 movie vectors exact search takes 0.74 ms per query;
+  HNSW finds 98% of the same top 100 in 0.25 ms. At this size approximate search is not needed.
+
 ## Quick start (synthetic fixture, about a minute)
 
 Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), and a JDK 17 or 21 for Spark.
@@ -111,6 +127,7 @@ make split        # queries and labels for the rank, val and test windows
 make baselines    # popularity and item-item on the validation window
 make phase2       # ALS variants and the candidate union (see docs/phase2.md for tuning)
 make phase3       # train LambdaRank on the rank window, evaluate it on validation
+make phase5       # experiments on validation only; needs `uv sync --group stretch`
 ```
 
 After `make split-stats`, freeze the chosen dates under `split.cutoffs` in
@@ -165,17 +182,17 @@ not endorsed by the University of Minnesota or GroupLens. No data is included he
 ```
 app/                Streamlit demo page
 configs/            run configs (full data, synthetic fixture)
-scripts/            synthetic fixture generator, API load test
+scripts/            synthetic fixture generator, API load test, search benchmark
 src/moviematch/
   data/             download, ingest, validate, etl, sessions
   split/            cutoffs and per-window queries and labels
   features/         point-in-time features
-  retrieval/        popularity, item-item, ALS, shared seen-filtering and top-K
+  retrieval/        popularity, item-item, ALS, tags, two-tower, seen-filtering and top-K
   candidates/       union of the retrievers' top lists
-  ranking/          ranker features, LambdaRank training and evaluation
+  ranking/          ranker features, LambdaRank, MMR variety, Phase 5 experiments
   serving/          exported bundle, recommendation engine, API, consistency check
   eval/             metrics, protocol, baselines runner, run records
 tests/              unit, Spark leakage and end-to-end tests
-docs/               architecture, evaluation, data license, sources
+docs/               architecture, evaluation, Phase 2 and 5 notes, data license, sources
 results/            generated metrics (never data)
 ```

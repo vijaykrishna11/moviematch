@@ -114,8 +114,12 @@ def run_models(
 
     results: dict[str, Any] = {}
     spark_conf = cfg.section("spark")
+    needs_tags = any(spec["type"] == "tag_content" for spec in specs)
+    tags = io.load_tags(cfg.processed_dir, d.movies, t_c) if needs_tags else None
     for spec in specs:
-        model = registry.build(dict(spec), n_items, defaults, spark_conf=spark_conf)
+        model = registry.build(
+            dict(spec), n_items, defaults, spark_conf=spark_conf, movies=d.movies, tags=tags
+        )
         t = time.perf_counter()
         model.fit(train, t_c)
         fit_s = time.perf_counter() - t

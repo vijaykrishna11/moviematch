@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -75,17 +76,19 @@ def train(cfg: Config) -> dict[str, Any]:
     return record
 
 
-def evaluate(cfg: Config, window: str) -> dict[str, Any]:
-    """Re-rank one window's candidates and compare with untrained orders of the same candidates."""
-    import lightgbm as lgb
+@dataclass
+class Scored:
+    """One window's candidates with the trained ranker's scores."""
 
-    ev = cfg.section("eval")
-    thresholds = tuple(float(x) for x in ev.get("relevance_thresholds", [4.0]))
-    primary = float(ev.get("primary_threshold", thresholds[0]))
-    retrieval_ks = tuple(int(x) for x in ev.get("retrieval_ks", [50, 500]))
-    ranking_ks = tuple(int(x) for x in ev.get("ranking_ks", [10]))
-    n_boot, seed = int(ev.get("bootstrap_samples", 500)), int(ev.get("seed", 0))
-    k_max = max(retrieval_ks + ranking_ks)
+    d: WindowData
+    cands: pd.DataFrame
+    scores: np.ndarray
+    feature_s: float
+    predict_s: float
+
+
+def score_window(cfg: Config, window: str) -> Scored:
+    import lightgbm as lgb
 
     model_dir = cfg.artifacts_dir / "ranker"
     model = lgb.Booster(model_file=str(model_dir / "model.txt"))
@@ -101,7 +104,22 @@ def evaluate(cfg: Config, window: str) -> dict[str, Any]:
         raise ValueError("candidate sources or features changed since training; retrain the ranker")
     t = time.perf_counter()
     predicted = np.asarray(model.predict(x))
-    predict_s = time.perf_counter() - t
+    return Scored(d, cands, predicted, feature_s, time.perf_counter() - t)
+
+
+def evaluate(cfg: Config, window: str) -> dict[str, Any]:
+    """Re-rank one window's candidates and compare with untrained orders of the same candidates."""
+    ev = cfg.section("eval")
+    thresholds = tuple(float(x) for x in ev.get("relevance_thresholds", [4.0]))
+    primary = float(ev.get("primary_threshold", thresholds[0]))
+    retrieval_ks = tuple(int(x) for x in ev.get("retrieval_ks", [50, 500]))
+    ranking_ks = tuple(int(x) for x in ev.get("ranking_ks", [10]))
+    n_boot, seed = int(ev.get("bootstrap_samples", 500)), int(ev.get("seed", 0))
+    k_max = max(retrieval_ks + ranking_ks)
+
+    scored = score_window(cfg, window)
+    d, cands, predicted = scored.d, scored.cands, scored.scores
+    feature_s, predict_s = scored.feature_s, scored.predict_s
 
     sources = source_names(cands)
     fallback = next((s for s in sources if s.startswith("popularity")), sources[-1])

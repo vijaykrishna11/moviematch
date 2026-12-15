@@ -5,6 +5,8 @@ from __future__ import annotations
 import itertools
 from typing import Any
 
+import pandas as pd
+
 from moviematch.retrieval.base import Backfill, Retriever
 from moviematch.retrieval.item_item import ItemItem
 from moviematch.retrieval.popularity import Popularity
@@ -15,8 +17,11 @@ def build(
     n_items: int,
     defaults: dict[str, Any] | None = None,
     spark_conf: dict[str, Any] | None = None,
+    movies: pd.DataFrame | None = None,
+    tags: pd.DataFrame | None = None,
 ) -> Retriever:
-    """``spark_conf`` is passed only to retrievers that train in Spark (ALS)."""
+    """``spark_conf`` is for retrievers that train in Spark (ALS), ``movies`` and ``tags`` for
+    those that use content (Phase 5)."""
     spec = {**(defaults or {}), **spec}
     kind = spec.pop("type")
     name = spec.pop("name", None)
@@ -29,6 +34,18 @@ def build(
         from moviematch.retrieval.als import ALS
 
         model = ALS(n_items, name=name, spark_conf=spark_conf, **spec)
+    elif kind == "tag_content":
+        from moviematch.retrieval.tag_content import TagContent
+
+        if movies is None or tags is None:
+            raise ValueError("tag_content needs the movies and tags tables")
+        model = TagContent(n_items, tags, movies, name=name, **spec)
+    elif kind == "two_tower":
+        from moviematch.retrieval.two_tower import TwoTower
+
+        if movies is None:
+            raise ValueError("two_tower needs the movies table")
+        model = TwoTower(n_items, movies, name=name, **spec)
     else:
         raise ValueError(f"unknown retriever type {kind!r}")
     if backfill:

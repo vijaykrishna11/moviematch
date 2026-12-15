@@ -110,6 +110,9 @@ It keeps no state and stores nothing. It has no login or rate limit, so it shoul
 machine. The demo page (`app/streamlit_app.py`) talks only to the API. `compose.yaml` starts both;
 the API image contains neither Spark nor Java, and the bundle is mounted read-only.
 
+`POST /recommendations` also takes `diversity` (0 to 0.9). Above 0 the top of the ranker's list is
+re-ordered by MMR (`ranking/diversity.py`) for a wider mix of genres; 0 is the evaluated order.
+
 Limits: the models are frozen at the cutoff, so later movies are unknown. Ratings sent in a request
 count as made just before the cutoff. The ranker learned from real MovieLens histories, and how
 well it does on a few hand-picked ratings has not been measured.

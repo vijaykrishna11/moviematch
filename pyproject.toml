@@ -14,11 +14,13 @@ dependencies = [
 ]
 
 # The core dependencies are what serving needs. Training adds Spark, and each container installs
-# only its own group. A plain `uv sync` installs everything.
+# only its own group. A plain `uv sync` installs everything except `stretch`, which only the
+# Phase 5 two-tower and FAISS experiments need (`uv sync --group stretch`).
 [dependency-groups]
 train = ["pyspark==4.3.0"]
 api = ["fastapi>=0.115", "uvicorn>=0.32"]
 demo = ["streamlit>=1.40", "httpx>=0.27"]
+stretch = ["torch>=2.5", "faiss-cpu>=1.9"]
 dev = [
     "httpx>=0.27",
     "pytest>=8",
@@ -37,6 +39,14 @@ packages = ["src/moviematch"]
 
 [tool.uv]
 default-groups = ["train", "api", "demo", "dev"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 100

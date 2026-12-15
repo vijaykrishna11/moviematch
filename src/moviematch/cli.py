@@ -245,6 +245,49 @@ def cmd_check_serving(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_diversity(cfg: Config, args: argparse.Namespace) -> int:
+    """Accuracy against variety for several MMR settings, on the validation window only."""
+    from moviematch.ranking.stretch import diversity_sweep
+
+    if args.window != "val":
+        print("Phase 5 experiments run on the validation window only.")
+        return 2
+    diversity_sweep(cfg, args.window)
+    print((cfg.results_dir / args.window / "diversity.md").read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_stretch_retrieval(cfg: Config, args: argparse.Namespace) -> int:
+    """The Phase 5 retrievers, or with ``--tune`` their grid, on the validation window only."""
+    from moviematch.eval.baselines import run_models
+    from moviematch.retrieval.registry import expand_grid
+
+    if args.window != "val":
+        print("Phase 5 experiments run on the validation window only.")
+        return 2
+    section = cfg.section("stretch")
+    if args.tune:
+        specs = [s for spec in section["tuning"] for s in expand_grid(dict(spec))]
+        name, title = "stretch_tuning", "Two-tower tuning"
+    else:
+        specs, name, title = list(section["models"]), "stretch_retrieval", "Phase 5 retrieval"
+    run_models(cfg, args.window, specs, name, title, simulate=not args.tune)
+    print((cfg.results_dir / args.window / f"{name}.md").read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_signals(cfg: Config, args: argparse.Namespace) -> int:
+    """Do the Phase 5 retrievers' scores help the ranker, or add candidates the union lacks?"""
+    from moviematch.ranking.stretch import signals
+
+    if args.window != "val":
+        print("Phase 5 experiments run on the validation window only.")
+        return 2
+    signals(cfg, args.window)
+    print((cfg.results_dir / args.window / "signals.md").read_text(encoding="utf-8"))
+    return 0
+
+
 COMMANDS = {
     "download": cmd_download,
     "validate": cmd_validate,
@@ -260,6 +303,9 @@ COMMANDS = {
     "rank": cmd_rank,
     "export-serving": cmd_export_serving,
     "check-serving": cmd_check_serving,
+    "diversity": cmd_diversity,
+    "stretch-retrieval": cmd_stretch_retrieval,
+    "signals": cmd_signals,
 }
 
 
@@ -270,6 +316,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--window", default="val", choices=["rank", "val", "test"])
     parser.add_argument("--final", action="store_true", help="allow evaluation on the test window")
     parser.add_argument("--force", action="store_true", help="re-download even if files exist")
+    parser.add_argument("--tune", action="store_true", help="run the tuning grid instead")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(

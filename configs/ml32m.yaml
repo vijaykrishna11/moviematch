@@ -182,3 +182,25 @@ serving:
   window: test
   demo_users: 300
   seed: 0
+
+# ---- Phase 5 ---------------------------------------------------------------------------
+# Experiments, measured on the validation window only. The evaluated system above does not use them.
+stretch:
+  diversity:
+    # Pick the largest setting that costs at most `max_ndcg_loss` of NDCG@10 (relative, warm users).
+    grid: [0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]
+    pool: 50
+    max_ndcg_loss: 0.02
+  models:
+    - {name: tag_content, type: tag_content, min_movies: 5, min_item_support: 10, profile_size: 50}
+    - {name: two_tower, type: two_tower, dim: 64, max_age_days: 1825, epochs: 3}
+  tuning:
+    # Chosen like ALS: highest recall@500 for warm users, then recall@50.
+    - name: two_tower
+      type: two_tower
+      epochs: 3
+      grid: {dim: [64, 128], max_age_days: [730, 1825]}
+  signals:
+    - [tag_content]
+    - [two_tower]
+    - [tag_content, two_tower]

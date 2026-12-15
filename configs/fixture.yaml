@@ -105,3 +105,10 @@ ranker:
 serving:
   window: val
   demo_users: 20
+
+stretch:
+  diversity: {grid: [0.0, 0.2, 0.4], pool: 30, max_ndcg_loss: 0.02}
+  models:
+    - {name: tag_content, type: tag_content, min_movies: 2, min_item_support: 3}
+  signals:
+    - [tag_content]

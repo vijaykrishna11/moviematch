@@ -1,0 +1,81 @@
+{
+  "command": "scripts/ann_benchmark.py",
+  "config_hash": "a4dc6cb8aa0e",
+  "created_at": "2026-12-14T22:42:45.055022+00:00",
+  "dim": 65,
+  "git_commit": "09a3b216c2bee8578b68655b5db084864cfe3d02-dirty",
+  "hardware": {
+    "cpu_count": 12,
+    "machine": "x86_64",
+    "memory_gb": 7.5,
+    "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "processor": "x86_64"
+  },
+  "k": 100,
+  "n_items": 28572,
+  "n_queries": 2000,
+  "results": [
+    {
+      "build_seconds": 0.0027627820018096827,
+      "index": "FAISS flat (exact)",
+      "p50_ms": 0.7441650013788603,
+      "p95_ms": 1.369700703435228,
+      "recall_of_exact": 1.0
+    },
+    {
+      "build_seconds": 0.3540764609933831,
+      "index": "FAISS IVF, 256 lists, 4 probed",
+      "p50_ms": 0.06923850014572963,
+      "p95_ms": 0.13837115111527962,
+      "recall_of_exact": 0.6568899999999999
+    },
+    {
+      "build_seconds": 0.37159612200048286,
+      "index": "FAISS IVF, 256 lists, 16 probed",
+      "p50_ms": 0.0987919993349351,
+      "p95_ms": 0.18438880288158538,
+      "recall_of_exact": 0.9078299999999999
+    },
+    {
+      "build_seconds": 0.37063399799808394,
+      "index": "FAISS IVF, 256 lists, 64 probed",
+      "p50_ms": 0.18301849922863767,
+      "p95_ms": 0.3188979990227381,
+      "recall_of_exact": 0.98876
+    },
+    {
+      "build_seconds": 12.080915099002596,
+      "index": "FAISS HNSW, M 32, efSearch 128",
+      "p50_ms": 0.24891749853850342,
+      "p95_ms": 0.3771551997488132,
+      "recall_of_exact": 0.9816050000000001
+    },
+    {
+      "build_seconds": 10.549977931004832,
+      "index": "FAISS HNSW, M 32, efSearch 512",
+      "p50_ms": 0.866537000547396,
+      "p95_ms": 1.2445969514374156,
+      "recall_of_exact": 0.99925
+    },
+    {
+      "build_seconds": 10.787737291000667,
+      "index": "FAISS HNSW, M 32, efSearch 1024",
+      "p50_ms": 2.3383819971058983,
+      "p95_ms": 3.6039059974427796,
+      "recall_of_exact": 0.999885
+    }
+  ],
+  "software": {
+    "fastapi": "0.168.0",
+    "lightgbm": "4.7.0",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3",
+    "pyarrow": "26.0.1",
+    "pyspark": "4.3.0",
+    "python": "3.12.3",
+    "scipy": "1.18.1",
+    "torch": "2.15.0+cpu"
+  },
+  "threads": 1,
+  "window": "val"
+}

@@ -123,4 +123,15 @@ def test_pipeline_on_fixture(tmp_path, spark, monkeypatch):
     check = json.loads((tmp_path / "results" / "serving" / "consistency.json").read_text())
     assert check["n_users"] == 20
     assert check["share_same_order"] == 1.0
+
+    # ---- Phase 5: experiments on the validation window only -------------------------
+    assert cli.main(["diversity", "--config", str(cfg_path), "--window", "test"]) == 2
+    for command in ("diversity", "stretch-retrieval", "signals"):
+        assert cli.main([command, "--config", str(cfg_path)]) == 0, command
+    variety = json.loads((tmp_path / "results" / "val" / "diversity.json").read_text())
+    rows = variety["results"]["warm"]["settings"]
+    assert rows["0"]["ndcg@10"]["mean"] == pytest.approx(ranked["ndcg@10"]["mean"])
+    assert rows["0.4"]["ild@10"]["mean"] >= rows["0"]["ild@10"]["mean"]
+    signal = json.loads((tmp_path / "results" / "val" / "signals.json").read_text())
+    assert set(signal["results"]["warm"]["rankers"]) == {"phase3", "tag_content"}
     shutil.rmtree(data_dir / "processed", ignore_errors=True)

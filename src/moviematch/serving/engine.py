@@ -16,6 +16,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from moviematch.candidates.union import build_union
+from moviematch.ranking.diversity import POOL, diversify
 from moviematch.ranking.features import feature_matrix, user_table
 from moviematch.ranking.ranker import rank_candidates
 from moviematch.retrieval.als import ALS
@@ -68,7 +69,10 @@ class Engine:
             ts=when.astype(np.int64),
         )
 
-    def recommend(self, history: UserHistories, k: int = 10) -> list[Recommendation]:
+    def recommend(
+        self, history: UserHistories, k: int = 10, diversity: float = 0.0
+    ) -> list[Recommendation]:
+        """``diversity`` above 0 trades some ranker score for a wider mix of genres (MMR)."""
         recs = {
             name: model.recommend(history, self.budget)
             for name, model in self.bundle.retrievers.items()
@@ -81,13 +85,14 @@ class Engine:
             raise ValueError("the bundle's features do not match the ranker; export it again")
         # One thread: 500 rows are too few to split, and requests already run in parallel.
         scores = np.asarray(self.bundle.model.predict(x, num_threads=1))
-        top = rank_candidates(cands, scores, history.users, k)
-        keep = top.items[0] != NO_ITEM
-        items = top.items[0][keep]
+        top = rank_candidates(cands, scores, history.users, max(k, POOL) if diversity else k)
+        top = diversify(top, self.bundle.genres, diversity, k=k, pool=max(k, POOL))
+        keep = top.items[0][:k] != NO_ITEM
+        items = top.items[0][:k][keep]
         reasons = self._reasons(history, items, cands.set_index("item_idx"))
         return [
             Recommendation(int(i), float(s), r)
-            for i, s, r in zip(items, top.scores[0][keep], reasons, strict=True)
+            for i, s, r in zip(items, top.scores[0][:k][keep], reasons, strict=True)
         ]
 
     # ---- reasons ---------------------------------------------------------------------

@@ -21,6 +21,9 @@ EXAMPLE = [
 ]
 
 
+VARIETY = {"Best match": 0.0, "More variety": 0.2, "Most variety": 0.5}
+
+
 @st.cache_resource
 def client() -> httpx.Client:
     return httpx.Client(base_url=API, timeout=30)
@@ -40,8 +43,14 @@ def call(method: str, path: str, **kwargs: Any) -> Any:
 
 
 def show_recommendations(body: dict[str, Any]) -> None:
-    result = call("POST", "/recommendations", json=body)
     st.subheader("Recommended movies")
+    choice = st.radio(
+        "Genres",
+        list(VARIETY),
+        horizontal=True,
+        help="More variety mixes genres in the list, at a small cost in accuracy.",
+    )
+    result = call("POST", "/recommendations", json={**body, "diversity": VARIETY[choice]})
     if not result["history_size"]:
         st.caption("No ratings yet, so this is a list of recently popular movies.")
     for m in result["recommendations"]:

@@ -35,6 +35,9 @@ class RecommendRequest(BaseModel):
     user_id: int | None = None
     ratings: list[Rating] | None = Field(default=None, max_length=MAX_RATINGS)
     k: int = Field(default=10, ge=1, le=50)
+    diversity: float = Field(
+        default=0.0, ge=0.0, le=0.9, description="0 is the ranker's order; higher mixes genres more"
+    )
 
     @model_validator(mode="after")
     def one_source(self) -> RecommendRequest:
@@ -186,7 +189,7 @@ def create_app(path: Path | None = None) -> FastAPI:
                 [catalog.item_of[r.movie_id] for r in given], [r.rating for r in given]
             )
         out = []
-        for rank, rec in enumerate(engine.recommend(history, body.k), start=1):
+        for rank, rec in enumerate(engine.recommend(history, body.k, body.diversity), start=1):
             reasons = [
                 ReasonOut(
                     code=r.code,

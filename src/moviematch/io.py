@@ -42,6 +42,16 @@ def load_movies(processed_dir: Path) -> pd.DataFrame:
     return df.sort_values("item_idx").reset_index(drop=True)
 
 
+def load_tags(processed_dir: Path, movies: pd.DataFrame, before: int) -> pd.DataFrame:
+    """Tags added before ``before``: user_id, item_idx, tag_norm, ts."""
+    dataset = ds.dataset(str(processed_dir / "tags"), format="parquet", partitioning="hive")
+    cols = ["user_id", "movie_id", "tag_norm", "ts"]
+    df = dataset.to_table(columns=cols, filter=ds.field("ts") < before).to_pandas()
+    item_of = movies.set_index("movie_id")["item_idx"]
+    df["item_idx"] = item_of.loc[df["movie_id"]].to_numpy(np.int32)
+    return df.drop(columns="movie_id")
+
+
 def load_window(splits_dir: Path, name: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     queries = pd.read_parquet(splits_dir / name / "queries")
     labels = pd.read_parquet(splits_dir / name / "labels")
