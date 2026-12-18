@@ -124,6 +124,7 @@ class Backends:
 
             def run(i: torch.Tensor, s: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
                 n = i.shape[0]
+                torch.cuda.synchronize()  # ONNX Runtime reads on its own stream
                 b = sess.io_binding()
                 b.bind_input("items", "cuda", 0, np.int32, tuple(i.shape), i.data_ptr())
                 b.bind_input("stars", "cuda", 0, np.float32, tuple(s.shape), s.data_ptr())
