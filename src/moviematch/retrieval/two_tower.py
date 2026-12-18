@@ -83,6 +83,7 @@ class TwoTower(Retriever):
         seed: int = 0,
         name: str | None = None,
         chunk_size: int = 512,
+        device: str = "cpu",
     ) -> None:
         super().__init__(n_items, chunk_size)
         self.movies = movies
@@ -91,6 +92,7 @@ class TwoTower(Retriever):
         self.min_item_support = min_item_support
         self.epochs, self.batch_size, self.max_examples = epochs, batch_size, max_examples
         self.lr, self.seed = lr, seed
+        self.device = torch.device(device)  # where to fit and score; not a model setting
         self.name = name or "two_tower"
         self.items = np.array([], dtype=np.int64)  # local -> global item_idx
         self.local = np.full(n_items, -1, dtype=np.int64)
@@ -157,8 +159,10 @@ class TwoTower(Retriever):
         self.n_examples = len(examples)
         freq = np.bincount(local[examples], minlength=len(self.items)) / max(len(examples), 1)
         log_q = torch.from_numpy(np.log(np.maximum(freq, 1e-12)).astype(np.float32))
+        log_q = log_q.to(self.device)
 
-        self.net = Towers(torch.from_numpy(self._side_features()[self.items]), self.dim)
+        side = torch.from_numpy(self._side_features()[self.items])
+        self.net = Towers(side, self.dim).to(self.device)
         steps = self.epochs * max(len(examples) // self.batch_size, 1)
         opt = torch.optim.Adam(self.net.parameters(), lr=self.lr)
         sched = torch.optim.lr_scheduler.OneCycleLR(
@@ -170,13 +174,15 @@ class TwoTower(Retriever):
             order = rng.permutation(examples)
             for b in range(max(len(examples) // self.batch_size, 1)):
                 rows = order[b * self.batch_size : (b + 1) * self.batch_size]
-                target = torch.from_numpy(local[rows])
-                u = self.net.users(*self._window(rows, start[rows], local, stars))
+                target = torch.from_numpy(local[rows]).to(self.device)
+                window = self._window(rows, start[rows], local, stars)
+                u = self.net.users(*(t.to(self.device) for t in window))
                 logits = self.net.scale() * u @ self.net.items(target).T
                 logits = logits + self.net.item_bias(target).T - log_q[target]
                 same = target[:, None] == target[None, :]
                 same.fill_diagonal_(False)  # another copy of the right answer is not a negative
-                loss = F.cross_entropy(logits.masked_fill(same, -1e9), torch.arange(len(rows)))
+                labels = torch.arange(len(rows), device=self.device)
+                loss = F.cross_entropy(logits.masked_fill(same, -1e9), labels)
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
@@ -185,22 +191,23 @@ class TwoTower(Retriever):
             self.losses.append(total / n)
             log.info("epoch %d: loss %.4f, %.0fs", epoch, total / n, time.perf_counter() - t)
         with torch.no_grad():
-            vec = self.net.items(torch.arange(len(self.items))) * self.net.scale()
-            self.item_vectors = torch.cat([vec, self.net.item_bias.weight], dim=1).numpy()
+            vec = self.net.items(torch.arange(len(self.items), device=self.device))
+            vec = vec * self.net.scale()
+            out = torch.cat([vec, self.net.item_bias.weight], dim=1)
+            self.item_vectors = out.cpu().numpy()
         return self
 
     # ---- score ------------------------------------------------------------------------
     def user_vectors(self, histories: UserHistories) -> np.ndarray:
         """One vector per user; its dot product with ``item_vectors`` is the score."""
         with torch.no_grad():
-            u = self.net.users(
-                *self._window(
-                    histories.indptr[1:],
-                    histories.indptr[:-1],
-                    self.local[histories.items],
-                    histories.ratings,
-                )
-            ).numpy()
+            window = self._window(
+                histories.indptr[1:],
+                histories.indptr[:-1],
+                self.local[histories.items],
+                histories.ratings,
+            )
+            u = self.net.users(*(t.to(self.device) for t in window)).cpu().numpy()
         return np.hstack([u, np.ones((len(u), 1), dtype=np.float32)])
 
     def score(self, histories: UserHistories) -> np.ndarray:

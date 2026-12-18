@@ -1,0 +1,16 @@
+# The same graph in FP32 ONNX, served by ONNX Runtime on the GPU, for comparison.
+name: "two_tower_onnx"
+backend: "onnxruntime"
+max_batch_size: 1024
+input [
+  { name: "items" data_type: TYPE_INT32 dims: [ 50 ] },
+  { name: "stars" data_type: TYPE_FP32 dims: [ 50 ] }
+]
+output [
+  { name: "scores" data_type: TYPE_FP32 dims: [ 500 ] },
+  { name: "ids" data_type: TYPE_INT32 dims: [ 500 ] }
+]
+dynamic_batching {
+  max_queue_delay_microseconds: 200
+}
+instance_group [ { count: 1 kind: KIND_GPU } ]

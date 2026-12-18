@@ -1,0 +1,18 @@
+# The two-tower candidate search as a TensorRT engine (FP16 or INT8 plan, see triton/README.md).
+# 1/model.plan is not in git: an engine only runs on the TensorRT version and GPU it was built for.
+name: "two_tower_trt"
+platform: "tensorrt_plan"
+max_batch_size: 1024
+input [
+  { name: "items" data_type: TYPE_INT32 dims: [ 50 ] },
+  { name: "stars" data_type: TYPE_FP32 dims: [ 50 ] }
+]
+output [
+  { name: "scores" data_type: TYPE_FP32 dims: [ 500 ] },
+  { name: "ids" data_type: TYPE_INT32 dims: [ 500 ] }
+]
+dynamic_batching {
+  preferred_batch_size: [ 64, 256 ]
+  max_queue_delay_microseconds: 200
+}
+instance_group [ { count: 1 kind: KIND_GPU } ]

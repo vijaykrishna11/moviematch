@@ -19,3 +19,6 @@ metastore_db/
 derby.log
 .ipynb_checkpoints/
 .DS_Store
+
+# Built engines and copied ONNX graphs (rebuilt per GPU and TensorRT version)
+triton/model_repository/*/1/
