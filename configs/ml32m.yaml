@@ -204,3 +204,23 @@ stretch:
     - [tag_content]
     - [two_tower]
     - [tag_content, two_tower]
+
+# ---- Phase 6 ---------------------------------------------------------------------------
+# Simulated A/B test, validation window only (docs/experiment.md). The click probabilities are
+# assumptions, not estimates: MovieLens has no click data.
+experiment:
+  control: reciprocal_rank_fusion
+  treatment: lambdarank
+  salt: moviematch-ranker-v1
+  treatment_share: 0.5
+  k: 10
+  p_relevant: 0.5
+  p_other: 0.05
+  sessions: 1
+  pre_sessions: 4
+  alpha: 0.05
+  power: 0.8
+  relative_mdes: [0.01, 0.02, 0.05, 0.1]
+  n_looks: 20
+  n_sims: 2000
+  seed: 0

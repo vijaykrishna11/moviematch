@@ -4,8 +4,8 @@ A temporally evaluated, two-stage movie recommender built on the MovieLens 32M s
 user's rating history up to a point in time, it returns 10 movies they have not rated yet.
 
 This is a portfolio benchmark and a locally measured demo. It is not a production system, it has
-had no live traffic, no A/B test and no user study, and the data is historical (1995 to
-October 2023).
+had no live traffic, no live A/B test and no user study, and the data is historical (1995 to
+October 2023). Phase 6 simulates the A/B test it would need, under a stated click model.
 
 ## Project status
 
@@ -17,6 +17,7 @@ October 2023).
 | 3 | LightGBM LambdaRank re-ranking | Done |
 | 4 | FastAPI, Streamlit, Docker Compose, load test | Done |
 | 5 | Experiments: MMR variety, tag content, two-tower (PyTorch), exact vs FAISS | Done, validation only (see [docs/phase5.md](docs/phase5.md)) |
+| 6 | Simulated A/B test: power analysis, CUPED, sample ratio check, sequential testing (mSPRT) | Code and tests done; MovieLens run pending (see [docs/experiment.md](docs/experiment.md)) |
 
 ## Results on MovieLens 32M
 
@@ -100,6 +101,29 @@ the system above. Details: [docs/phase5.md](docs/phase5.md).
 * **Exact search against FAISS.** Over 28,572 movie vectors exact search takes 0.74 ms per query;
   HNSW finds 98% of the same top 100 in 0.25 ms. At this size approximate search is not needed.
 
+## Phase 6: a simulated A/B test (validation window only)
+
+Offline NDCG says the ranker is better; a team would still want to test it on people. This phase
+designs that test and runs it on simulated clicks, so the statistics can be checked against a
+known answer. Details: [docs/experiment.md](docs/experiment.md).
+
+* **Clicks come from a stated model, not from people.** A user looks at position r with chance
+  1/log2(r + 1) and clicks a movie they went on to like with chance 0.5 (any other, 0.05). Under
+  that model the true gain in clicks is a fixed multiple of the gain in DCG@10, so every number
+  the test reports can be checked against the effect it should find.
+* **Design.** Users are split by a salted hash, a sample ratio check guards the split, and a
+  control-only pre-period sizes the test (users per arm for 80% power at 1%, 2%, 5% and 10%
+  effects) and feeds CUPED, which cuts the variance by the share the pre-period explains.
+* **Reading it early.** The test is read 20 times as users arrive. Simulated A/A tests show how
+  far naive peeking pushes the false-positive rate above 5%, and that the mSPRT's always-valid
+  p-value keeps it at or below 5%, at the cost of more users.
+
+```bash
+make experiment   # after Phases 1 to 3; writes results/ml32m/val/experiment.{json,md}
+```
+
+The MovieLens 32M run has not been made yet, so no result is reported here.
+
 ## Quick start (synthetic fixture, about a minute)
 
 Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), and a JDK 17 or 21 for Spark.
@@ -128,6 +152,7 @@ make baselines    # popularity and item-item on the validation window
 make phase2       # ALS variants and the candidate union (see docs/phase2.md for tuning)
 make phase3       # train LambdaRank on the rank window, evaluate it on validation
 make phase5       # experiments on validation only; needs `uv sync --group stretch`
+make experiment   # Phase 6 simulated A/B test, validation only
 ```
 
 After `make split-stats`, freeze the chosen dates under `split.cutoffs` in
@@ -190,9 +215,10 @@ src/moviematch/
   retrieval/        popularity, item-item, ALS, tags, two-tower, seen-filtering and top-K
   candidates/       union of the retrievers' top lists
   ranking/          ranker features, LambdaRank, MMR variety, Phase 5 experiments
+  experiment/       simulated A/B test: assignment, power, CUPED, click model, mSPRT
   serving/          exported bundle, recommendation engine, API, consistency check
   eval/             metrics, protocol, baselines runner, run records
 tests/              unit, Spark leakage and end-to-end tests
-docs/               architecture, evaluation, Phase 2 and 5 notes, data license, sources
+docs/               architecture, evaluation, Phase 2, 5 and 6 notes, data license, sources
 results/            generated metrics (never data)
 ```

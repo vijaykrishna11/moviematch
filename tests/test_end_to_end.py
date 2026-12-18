@@ -134,4 +134,17 @@ def test_pipeline_on_fixture(tmp_path, spark, monkeypatch):
     assert rows["0.4"]["ild@10"]["mean"] >= rows["0"]["ild@10"]["mean"]
     signal = json.loads((tmp_path / "results" / "val" / "signals.json").read_text())
     assert set(signal["results"]["warm"]["rankers"]) == {"phase3", "tag_content"}
+
+    # ---- Phase 6: the simulated A/B test, validation window only --------------------
+    assert cli.main(["experiment", "--config", str(cfg_path), "--window", "test"]) == 2
+    assert cli.main(["experiment", "--config", str(cfg_path)]) == 0
+    exp = json.loads((tmp_path / "results" / "val" / "experiment.json").read_text())
+    assert exp["window"] == "val" and exp["click_model"]["assumed"]
+    assert exp["truth"]["population"] == exp["test"]["n_control"] + exp["test"]["n_treatment"]
+    warm_offline = exp["offline"]["warm"]
+    assert warm_offline["ndcg@10_treatment"] == pytest.approx(ranked["ndcg@10"]["mean"])
+    assert exp["design"]["srm"]["ok"]
+    aa = exp["sequential"]["aa_simulation"]
+    assert aa["naive_peeking"] >= aa["fixed_horizon"]
+    assert (tmp_path / "results" / "val" / "experiment.md").exists()
     shutil.rmtree(data_dir / "processed", ignore_errors=True)

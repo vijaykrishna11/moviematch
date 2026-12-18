@@ -14,7 +14,9 @@ commands. Never raw or processed MovieLens data.
 | `serving/` | the app's lists against the offline pipeline's, and API load tests |
 
 `val/` also holds the Phase 5 experiments (`diversity`, `stretch_tuning`, `stretch_retrieval`,
-`signals`, `ann_benchmark`), described in [docs/phase5.md](../docs/phase5.md).
+`signals`, `ann_benchmark`), described in [docs/phase5.md](../docs/phase5.md), and, once it is
+run, the Phase 6 simulated A/B test (`experiment`), described in
+[docs/experiment.md](../docs/experiment.md).
 
 Start with [`ml32m/test/ranking.md`](ml32m/test/ranking.md) for the final comparison. Validation
 numbers for tuned models are optimistic, because their settings were chosen there.

@@ -288,6 +288,18 @@ def cmd_signals(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_experiment(cfg: Config, args: argparse.Namespace) -> int:
+    """Simulated A/B test of the ranker against the current order, validation window only."""
+    from moviematch.experiment.pipeline import run
+
+    if args.window != "val":
+        print("The simulated A/B test runs on the validation window only.")
+        return 2
+    run(cfg, args.window)
+    print((cfg.results_dir / args.window / "experiment.md").read_text(encoding="utf-8"))
+    return 0
+
+
 COMMANDS = {
     "download": cmd_download,
     "validate": cmd_validate,
@@ -306,6 +318,7 @@ COMMANDS = {
     "diversity": cmd_diversity,
     "stretch-retrieval": cmd_stretch_retrieval,
     "signals": cmd_signals,
+    "experiment": cmd_experiment,
 }
 
 

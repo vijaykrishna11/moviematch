@@ -10,7 +10,7 @@ WORKERS ?= 1
 
 .PHONY: setup data validate etl sessions split-stats split baselines phase1 test-eval \
         tune-als retrieval candidates candidates-all phase2 train-ranker rank phase3 test-eval-phase2 \
-        phase5 export-serving check-serving api demo load-test docker-up docker-down \
+        phase5 experiment export-serving check-serving api demo load-test docker-up docker-down \
         test test-fast lint format fixture fixture-e2e clean-fixture
 
 setup:            ## create the pinned Python 3.12 environment from uv.lock
@@ -74,6 +74,9 @@ phase5:           ## Phase 5 experiments on validation; needs `uv sync --group s
 	$(MM) stretch-retrieval --config $(CONFIG)
 	$(MM) signals --config $(CONFIG)
 	$(PY) scripts/ann_benchmark.py --config $(CONFIG)
+
+experiment:       ## Phase 6 simulated A/B test on validation; needs Phases 1 to 3
+	$(MM) experiment --config $(CONFIG)
 
 export-serving:   ## fit the models at the serving cutoff and write the API's bundle
 	$(MM) export-serving --config $(CONFIG)

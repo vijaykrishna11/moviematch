@@ -112,3 +112,7 @@ stretch:
     - {name: tag_content, type: tag_content, min_movies: 2, min_item_support: 3}
   signals:
     - [tag_content]
+
+experiment:
+  n_looks: 10
+  n_sims: 200
