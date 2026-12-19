@@ -1,6 +1,6 @@
 {
   "candidates_path": "/root/moviematch-data/artifacts/candidates/rank/candidates.parquet",
-  "command": "/mnt/c/Users/vijay/Desktop/moviematch/src/moviematch/cli.py candidates --config configs/ml32m.yaml --window rank",
+  "command": "src/moviematch/cli.py candidates --config configs/ml32m.yaml --window rank",
   "config": "configs/ml32m.yaml",
   "config_hash": "a61aa01161f7",
   "created_at": "2026-12-13T09:25:30.355371+00:00",

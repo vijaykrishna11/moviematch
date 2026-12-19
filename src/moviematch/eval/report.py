@@ -55,10 +55,25 @@ def software() -> dict[str, Any]:
     return versions
 
 
+def command_line(argv: list[str] | None = None) -> str:
+    """The command, with the script's path made relative so no home folder or user name is kept."""
+    args = list(sys.argv if argv is None else argv)
+    if args and os.path.isabs(args[0]):
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        repo = os.path.dirname(root)  # the folder that holds src/
+        path = os.path.abspath(args[0])
+        args[0] = (
+            os.path.relpath(path, repo)
+            if path.startswith(repo + os.sep)
+            else os.path.basename(path)
+        )
+    return " ".join(args)
+
+
 def run_record(**extra: Any) -> dict[str, Any]:
     return {
         "created_at": datetime.now(tz=UTC).isoformat(),
-        "command": " ".join(sys.argv),
+        "command": command_line(),
         "git_commit": _git_sha(),
         "hardware": hardware(),
         "software": software(),

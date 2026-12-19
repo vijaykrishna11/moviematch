@@ -1,5 +1,5 @@
 {
-  "command": "/mnt/c/Users/vijay/Desktop/moviematch/src/moviematch/cli.py baselines --config configs/ml32m.yaml --window val",
+  "command": "src/moviematch/cli.py baselines --config configs/ml32m.yaml --window val",
   "config": "configs/ml32m.yaml",
   "config_hash": "84c8304876d4",
   "created_at": "2026-12-12T18:38:21.426985+00:00",
