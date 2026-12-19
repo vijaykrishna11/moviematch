@@ -97,7 +97,10 @@ def _perf_analyzer(model: str, data: Path, c: int, out_csv: Path) -> dict[str, A
         "--input-data", str(data), "--concurrency-range", f"{c}:{c}",
         "--measurement-interval", "5000", "--percentile", "99", "-f", str(out_csv),
     ]  # fmt: skip
-    subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=300)
+    done = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    if done.returncode != 0:
+        tail = (done.stdout + done.stderr).strip().splitlines()[-6:]
+        raise RuntimeError(f"perf_analyzer exit {done.returncode}: " + " / ".join(tail))
     with out_csv.open() as fh:
         row = next(csv.DictReader(fh))
     us = {k: float(v) for k, v in row.items() if v and v.replace(".", "", 1).isdigit()}
@@ -185,13 +188,17 @@ def benchmark(work: Path, out: Path) -> dict[str, Any]:
         for name in fns:
             rec["models"][name] = {}
             for c in CONCURRENCY:
-                try:
-                    if have_pa:
+                r: dict[str, Any] = {}
+                if have_pa:
+                    try:
                         r = _perf_analyzer(name, data, c, work / f"pa_{name}_{c}.csv")
-                    else:
+                    except Exception as exc:  # noqa: BLE001 - recorded, then the fallback runs
+                        rec.setdefault("perf_analyzer_errors", []).append(f"{name}@{c}: {exc}")
+                if not r:
+                    try:
                         r = _python_client(name, data, c)
-                except Exception as exc:  # noqa: BLE001 - recorded in the results
-                    r = {"error": repr(exc)}
+                    except Exception as exc:  # noqa: BLE001 - recorded in the results
+                        r = {"error": repr(exc)}
                 rec["models"][name][str(c)] = r
                 log.info("%s concurrency %d: %s", name, c, r)
     out.mkdir(parents=True, exist_ok=True)
