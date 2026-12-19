@@ -78,10 +78,11 @@ for m in ("torch", "tensorrt", "onnx", "onnxruntime", "modelopt", "numpy", "pand
     (
         "code",
         """# 6. Serve the engines through Triton (PyTriton) and load them with perf_analyzer.
-#    PyTriton pins numpy<2 but runs with Colab's numpy 2, so its dependencies go in by hand.
-!pip install -q --no-deps nvidia-pytriton==0.7.0
-!pip install -q "tritonclient[grpc,http]" perf-analyzer sh pyzmq typing_inspect wrapt typer
-!python -m moviematch.accel.triton --work /content/accel-work --out results/ml32m/accel""",
+#    PyTriton's Triton server runs Python models with a stub built for Python <= 3.12, and
+#    Colab's Python is 3.13, so this step gets its own Python 3.12 environment (a few minutes).
+!bash scripts/colab_triton_env.sh /content/py312
+!PATH=/content/py312/bin:$PATH /content/py312/bin/python -m moviematch.accel.triton \\
+    --work /content/accel-work --out results/ml32m/accel""",
     ),
     (
         "code",
