@@ -65,8 +65,8 @@ for m in ("torch", "tensorrt", "onnx", "onnxruntime", "modelopt", "numpy", "pand
 %env MOVIEMATCH_DATA_DIR=/content/mm-data
 %cd /content/moviematch
 !mkdir -p /content/mm-data/raw
-!cd /content/mm-data/raw && for f in ml-32m.zip ml-32m.zip.md5; do \\
-    [ -s $f ] || curl -fsSLO https://files.grouplens.org/datasets/movielens/$f; done
+!cd /content/mm-data/raw && curl -fsSLO https://files.grouplens.org/datasets/movielens/ml-32m.zip
+!cd /content/mm-data/raw && curl -fsSLO https://files.grouplens.org/datasets/movielens/ml-32m.zip.md5
 !python -m moviematch.cli download --config configs/ml32m.yaml""",
     ),
     (
