@@ -83,6 +83,9 @@ class Engine:
         if self.engine is None:
             raise RuntimeError(f"could not load {plan_path}")
         self.context = self.engine.create_execution_context()
+        # TensorRT adds a stream synchronization per call on the default stream, so it gets its
+        # own stream, ordered against the caller's with events.
+        self.stream = torch.cuda.Stream()
         self.out = {
             name: torch.empty(
                 (max_batch, k), dtype=_DTYPES[self.engine.get_tensor_dtype(name)], device="cuda"
@@ -120,6 +123,9 @@ class Engine:
             ctx.set_tensor_address(name, t.data_ptr())
         for name, buf in self.out.items():
             ctx.set_tensor_address(name, buf.data_ptr())
-        if not ctx.execute_async_v3(torch.cuda.current_stream().cuda_stream):
+        caller = torch.cuda.current_stream()
+        self.stream.wait_stream(caller)  # inputs are ready
+        if not ctx.execute_async_v3(self.stream.cuda_stream):
             raise RuntimeError("TensorRT execution failed")
+        caller.wait_stream(self.stream)  # outputs are ready before the caller reads them
         return self.out["scores"][:n], self.out["ids"][:n]
