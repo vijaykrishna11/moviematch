@@ -37,7 +37,8 @@ if r.returncode != 0:
     ),
     (
         "code",
-        f"""# 2. Get the code
+        f"""# 2. Get the code (from /content, so a second Run all can replace the folder)
+%cd /content
 !rm -rf /content/moviematch && git clone -q --depth 1 -b {BRANCH} {REPO} /content/moviematch
 !git -C /content/moviematch log --oneline -1
 import os, sys
