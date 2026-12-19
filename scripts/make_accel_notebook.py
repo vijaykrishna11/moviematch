@@ -60,13 +60,13 @@ for m in ("torch", "tensorrt", "onnx", "onnxruntime", "modelopt", "numpy", "pand
     (
         "code",
         """# 4. Download MovieLens 32M from GroupLens and verify its MD5s (about 240 MB).
-#    curl fetches the files because Python 3.13's stricter certificate check rejects the
-#    GroupLens certificate chain; the repo's download command then checks every MD5.
+#    The GroupLens server leaves out its intermediate certificate, so HTTPS cannot verify it;
+#    the helper fetches that certificate from the address the site certificate names, the way a
+#    browser does, and verification stays on. The download command then checks every MD5.
 %env MOVIEMATCH_DATA_DIR=/content/mm-data
 %cd /content/moviematch
-!mkdir -p /content/mm-data/raw
-!cd /content/mm-data/raw && curl -fsSLO https://files.grouplens.org/datasets/movielens/ml-32m.zip
-!cd /content/mm-data/raw && curl -fsSLO https://files.grouplens.org/datasets/movielens/ml-32m.zip.md5
+!python scripts/grouplens_ca_bundle.py /content/grouplens-ca.pem
+%env SSL_CERT_FILE=/content/grouplens-ca.pem
 !python -m moviematch.cli download --config configs/ml32m.yaml""",
     ),
     (
