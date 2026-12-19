@@ -18,6 +18,7 @@ October 2023). Phase 6 simulates the A/B test it would need, under a stated clic
 | 4 | FastAPI, Streamlit, Docker Compose, load test | Done |
 | 5 | Experiments: MMR variety, tag content, two-tower (PyTorch), exact vs FAISS | Done, validation only (see [docs/phase5.md](docs/phase5.md)) |
 | 6 | Simulated A/B test: power analysis, CUPED, sample ratio check, sequential testing (mSPRT) | Code and tests done; MovieLens run pending (see [docs/experiment.md](docs/experiment.md)) |
+| 7 | Two-tower on the GPU: ONNX, TensorRT FP32/FP16/INT8, Triton | Done on a Colab T4, validation only (see [docs/accel.md](docs/accel.md)) |
 
 ## Results on MovieLens 32M
 
@@ -124,6 +125,34 @@ make experiment   # after Phases 1 to 3; writes results/ml32m/val/experiment.{js
 
 The MovieLens 32M run has not been made yet, so no result is reported here.
 
+## Phase 7: the two-tower model on a GPU with TensorRT and Triton (validation window only)
+
+The Phase 5 two-tower model, exported as one graph (a user's last 50 ratings in, their top 500
+movies out), built into TensorRT engines and checked against PyTorch, all from one run on a free
+Colab T4. Details and every number: [docs/accel.md](docs/accel.md).
+
+| On a T4 | PyTorch FP32 | TensorRT FP32 | TensorRT FP16 | TensorRT INT8 |
+|---|---|---|---|---|
+| Latency, 1 user (p50) | 0.877 ms | 0.428 ms | 0.298 ms | 0.214 ms |
+| Users per second, batch 1,024 | 154,415 | 149,766 | 184,530 | 254,359 |
+| Top-100 overlap with PyTorch FP32 | 1.0000 | 1.0000 | 0.9974 | 0.9630 |
+| Recall@100 (validation) | 0.2414 | 0.2414 | 0.2414 | 0.2409 |
+
+* **INT8 with calibration.** TensorRT 11 builds strongly typed networks only, so INT8 comes from
+  NVIDIA Model Optimizer's quantize/dequantize nodes, calibrated on 1,024 users who are not
+  validation queries. It is 4.1x faster than PyTorch for one user and costs 0.0005 of recall@100.
+* **The GPU-trained model matches Phase 5:** recall@500 0.5047 through the repo's CPU scoring
+  path, against 0.5041 in Phase 5.
+* **Triton.** A model repository for the native TensorRT and ONNX Runtime backends is in
+  [triton/](triton/README.md). Colab cannot run Docker, so the measured serving run used PyTriton
+  (a real Triton server with each model as a Python function): about 900 requests a second and
+  4.4 ms per single request, set by the Python serving path rather than the 0.3 ms engine.
+
+```bash
+# On Colab (T4): open notebooks/accel_colab.ipynb and run all cells (about 20 minutes)
+python -m moviematch.accel.run --data $MOVIEMATCH_DATA_DIR/raw --out results/ml32m/accel
+```
+
 ## Quick start (synthetic fixture, about a minute)
 
 Requirements: Python 3.12, [uv](https://docs.astral.sh/uv/), and a JDK 17 or 21 for Spark.
@@ -207,7 +236,7 @@ not endorsed by the University of Minnesota or GroupLens. No data is included he
 ```
 app/                Streamlit demo page
 configs/            run configs (full data, synthetic fixture)
-scripts/            synthetic fixture generator, API load test, search benchmark
+scripts/            fixture generator, API load test, search benchmark, Colab helpers
 src/moviematch/
   data/             download, ingest, validate, etl, sessions
   split/            cutoffs and per-window queries and labels
@@ -217,8 +246,11 @@ src/moviematch/
   ranking/          ranker features, LambdaRank, MMR variety, Phase 5 experiments
   experiment/       simulated A/B test: assignment, power, CUPED, click model, mSPRT
   serving/          exported bundle, recommendation engine, API, consistency check
+  accel/            GPU inference: export graph, ONNX, TensorRT engines, benchmarks, Triton
   eval/             metrics, protocol, baselines runner, run records
+notebooks/          Colab T4 run of the GPU inference work
+triton/             Triton Inference Server model repository
 tests/              unit, Spark leakage and end-to-end tests
-docs/               architecture, evaluation, Phase 2, 5 and 6 notes, data license, sources
+docs/               architecture, evaluation, Phase 2, 5, 6 and 7 notes, data license, sources
 results/            generated metrics (never data)
 ```

@@ -12,6 +12,7 @@ commands. Never raw or processed MovieLens data.
 | `val/` | validation window: baselines, ALS tuning, retrieval, candidate union, ranking |
 | `test/` | test window, run once with `--final`: baselines, retrieval, candidate union, ranking |
 | `serving/` | the app's lists against the offline pipeline's, and API load tests |
+| `accel/` | Phase 7 GPU run on a T4: accuracy and latency of PyTorch, ONNX Runtime and TensorRT FP32/FP16/INT8 (`accel`), and Triton serving (`triton`); see [docs/accel.md](../docs/accel.md) |
 
 `val/` also holds the Phase 5 experiments (`diversity`, `stretch_tuning`, `stretch_retrieval`,
 `signals`, `ann_benchmark`), described in [docs/phase5.md](../docs/phase5.md), and, once it is

@@ -1,0 +1,139 @@
+{
+  "server": "PyTriton (Triton Inference Server + Python model)",
+  "models": {
+    "trt_fp16": {
+      "1": {
+        "requests_per_s": 215.861,
+        "p50_ms": 4.415,
+        "p90_ms": 5.251,
+        "p99_ms": 7.248,
+        "client": "perf_analyzer"
+      },
+      "4": {
+        "requests_per_s": 389.4,
+        "p50_ms": 9.557502999996359,
+        "p90_ms": 13.177192600142007,
+        "p99_ms": 15.17710992012325,
+        "client": "python grpc threads"
+      },
+      "16": {
+        "requests_per_s": 828.983,
+        "p50_ms": 18.458,
+        "p90_ms": 24.874,
+        "p99_ms": 33.776,
+        "client": "perf_analyzer"
+      },
+      "64": {
+        "requests_per_s": 922.8,
+        "p50_ms": 67.6558004997787,
+        "p90_ms": 82.60111669987964,
+        "p99_ms": 111.62775764003072,
+        "client": "python grpc threads"
+      }
+    },
+    "trt_int8": {
+      "1": {
+        "requests_per_s": 212.8,
+        "p50_ms": 4.421497499834004,
+        "p90_ms": 5.218924400151082,
+        "p99_ms": 8.301953590143965,
+        "client": "python grpc threads"
+      },
+      "4": {
+        "requests_per_s": 378,
+        "p50_ms": 9.544156999936604,
+        "p90_ms": 13.232910899705532,
+        "p99_ms": 17.08844994997433,
+        "client": "python grpc threads"
+      },
+      "16": {
+        "requests_per_s": 852.282,
+        "p50_ms": 18.704,
+        "p90_ms": 24.132,
+        "p99_ms": 31.258,
+        "client": "perf_analyzer"
+      },
+      "64": {
+        "requests_per_s": 890,
+        "p50_ms": 67.93209900001784,
+        "p90_ms": 95.76842700016641,
+        "p99_ms": 130.66788330991588,
+        "client": "python grpc threads"
+      }
+    },
+    "trt_fp32": {
+      "1": {
+        "requests_per_s": 211.8,
+        "p50_ms": 4.5847999999750755,
+        "p90_ms": 4.85711560022537,
+        "p99_ms": 6.277335320128264,
+        "client": "python grpc threads"
+      },
+      "4": {
+        "requests_per_s": 383.941,
+        "p50_ms": 9.615,
+        "p90_ms": 13.224,
+        "p99_ms": 17.595,
+        "client": "perf_analyzer"
+      },
+      "16": {
+        "requests_per_s": 746,
+        "p50_ms": 21.666455500053416,
+        "p90_ms": 25.88351770018562,
+        "p99_ms": 32.054689120004696,
+        "client": "python grpc threads"
+      },
+      "64": {
+        "requests_per_s": 790.6,
+        "p50_ms": 79.68173500012199,
+        "p90_ms": 110.35298020005939,
+        "p99_ms": 128.48806659998445,
+        "client": "python grpc threads"
+      }
+    },
+    "torch_fp32": {
+      "1": {
+        "requests_per_s": 186.8,
+        "p50_ms": 4.977890999953161,
+        "p90_ms": 6.309498299833649,
+        "p99_ms": 8.739730659995072,
+        "client": "python grpc threads"
+      },
+      "4": {
+        "requests_per_s": 366.6,
+        "p50_ms": 10.086881000006542,
+        "p90_ms": 14.08403420018658,
+        "p99_ms": 16.057883040157325,
+        "client": "python grpc threads"
+      },
+      "16": {
+        "requests_per_s": 672,
+        "p50_ms": 23.093021000022418,
+        "p90_ms": 31.71188789988264,
+        "p99_ms": 39.56491671983706,
+        "client": "python grpc threads"
+      },
+      "64": {
+        "requests_per_s": 867.8,
+        "p50_ms": 71.05821200002538,
+        "p90_ms": 94.14357619998556,
+        "p99_ms": 129.4784266600709,
+        "client": "python grpc threads"
+      }
+    }
+  },
+  "perf_analyzer_errors": [
+    "trt_fp16@4: perf_analyzer exit 2:   Concurrency limit: 4 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 4 / Failed to obtain stable measurement within 10 measurement windows for concurrency 4. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_fp16@64: perf_analyzer exit 2:   Concurrency limit: 64 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 64 / Failed to obtain stable measurement within 10 measurement windows for concurrency 64. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_int8@1: perf_analyzer exit 2:   Measurement window: 5000 msec /   Using synchronous calls for inference /  / Request concurrency: 1 / Failed to obtain stable measurement within 10 measurement windows for concurrency 1. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_int8@4: perf_analyzer exit 2:   Concurrency limit: 4 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 4 / Failed to obtain stable measurement within 10 measurement windows for concurrency 4. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_int8@64: perf_analyzer exit 2:   Concurrency limit: 64 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 64 / Failed to obtain stable measurement within 10 measurement windows for concurrency 64. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_fp32@1: perf_analyzer exit 2:   Measurement window: 5000 msec /   Using synchronous calls for inference /  / Request concurrency: 1 / Failed to obtain stable measurement within 10 measurement windows for concurrency 1. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_fp32@16: perf_analyzer exit 2:   Concurrency limit: 16 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 16 / Failed to obtain stable measurement within 10 measurement windows for concurrency 16. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "trt_fp32@64: perf_analyzer exit 2:   Concurrency limit: 64 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 64 / Failed to obtain stable measurement within 10 measurement windows for concurrency 64. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "torch_fp32@1: perf_analyzer exit 2:   Measurement window: 5000 msec /   Using synchronous calls for inference /  / Request concurrency: 1 / Failed to obtain stable measurement within 10 measurement windows for concurrency 1. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "torch_fp32@4: perf_analyzer exit 2:   Concurrency limit: 4 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 4 / Failed to obtain stable measurement within 10 measurement windows for concurrency 4. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "torch_fp32@16: perf_analyzer exit 2:   Concurrency limit: 16 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 16 / Failed to obtain stable measurement within 10 measurement windows for concurrency 16. Please try to increase the --measurement-interval. / Failed to obtain stable measurement.",
+    "torch_fp32@64: perf_analyzer exit 2:   Concurrency limit: 64 concurrent requests /   Using synchronous calls for inference /  / Request concurrency: 64 / Failed to obtain stable measurement within 10 measurement windows for concurrency 64. Please try to increase the --measurement-interval. / Failed to obtain stable measurement."
+  ]
+}
