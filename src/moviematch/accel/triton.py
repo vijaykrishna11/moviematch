@@ -91,16 +91,21 @@ def _infer_func(fn: Any) -> Any:
     return infer
 
 
-def _perf_analyzer(model: str, data: Path, c: int, out_csv: Path) -> dict[str, Any]:
+def _perf_analyzer(
+    model: str, data: Path, c: int, out_csv: Path, token: str | None = None
+) -> dict[str, Any]:
     cmd = [
         "perf_analyzer", "-m", model, "-i", "grpc", "-u", "localhost:8001",
         "--input-data", str(data), "--concurrency-range", f"{c}:{c}",
         "--measurement-interval", "5000", "--percentile", "99", "-f", str(out_csv),
     ]  # fmt: skip
+    if token:  # PyTriton guards the statistics API, which perf_analyzer reads, with a token
+        cmd += ["-H", f"triton-grpc-protocol-triton-access-token:{token}"]
     done = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
     if done.returncode != 0:
         tail = (done.stdout + done.stderr).strip().splitlines()[-6:]
-        raise RuntimeError(f"perf_analyzer exit {done.returncode}: " + " / ".join(tail))
+        msg = " / ".join(tail).replace(token, "<token>") if token else " / ".join(tail)
+        raise RuntimeError(f"perf_analyzer exit {done.returncode}: {msg}")
     with out_csv.open() as fh:
         row = next(csv.DictReader(fh))
     us = {k: float(v) for k, v in row.items() if v and v.replace(".", "", 1).isdigit()}
@@ -185,13 +190,14 @@ def benchmark(work: Path, out: Path) -> dict[str, Any]:
                 ),
             )
         server.run()
+        token = server.get_access_token()
         for name in fns:
             rec["models"][name] = {}
             for c in CONCURRENCY:
                 r: dict[str, Any] = {}
                 if have_pa:
                     try:
-                        r = _perf_analyzer(name, data, c, work / f"pa_{name}_{c}.csv")
+                        r = _perf_analyzer(name, data, c, work / f"pa_{name}_{c}.csv", token)
                     except Exception as exc:  # noqa: BLE001 - recorded, then the fallback runs
                         rec.setdefault("perf_analyzer_errors", []).append(f"{name}@{c}: {exc}")
                 if not r:
